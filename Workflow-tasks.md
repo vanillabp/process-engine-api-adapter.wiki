@@ -1,0 +1,74 @@
+# Workflow tasks on the Process-Engine-API
+
+The generic contract of a `@WorkflowTask` method (aggregate loaded, method invoked, aggregate saved; `TaskException`
+= BPMN error with committed changes; any other exception = rollback and retry) is described in the
+[VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks). This page adds
+what the Process-Engine-API does with it.
+
+## Wiring in the BPMN
+
+The Process-Engine-API itself does not define the mapping, so the adapter adopts the **Camunda 8 convention**: the
+task definition is the `zeebe:taskDefinition` type of the service task (also send, business-rule and script tasks)
+— see [`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 7.
+
+Task wiring is validated at deployment: every BPMN task needs a matching `@WorkflowTask` method, and unwired
+`@WorkflowTask` methods are reported per module.
+
+## Delivery and execution model
+
+When workflow processing starts, the adapter opens ONE `TaskSubscriptionApi` subscription per distinct task
+definition of the module's BPMN files. Deliveries may arrive **at least once** depending on the underlying engine
+— write handlers idempotently.
+
+A delivered task runs the `@WorkflowTask` method in a NEW local transaction which **commits BEFORE** the
+completion command is sent (the at-least-once ordering). Outcomes:
+
+- normal return → `completeTask`;
+- `TaskException` → `completeTaskByError` with the error code (the aggregate changes stay COMMITTED — the
+  Version-1 contract);
+- `@TaskId` handlers leave the task open for asynchronous completion;
+- any other exception → local rollback plus `failTask`; retry semantics are the underlying engine's.
+
+A completion failing AFTER the local commit is tolerated with a WARN — the engine redelivers and the idempotent
+handler converges.
+
+All completion commands carry **`ExecutionMode.SYNC`**: they run after the local commit, which is the phase-two
+shape (see [Transactional behavior](Transactional-behavior)). The API's built-in command classes cannot carry a
+non-default mode, so the adapter subclasses them
+([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 8).
+
+## Routing a delivered task to its BPMN process
+
+The adapter expects the engine to supply the BPMN process ID as the task meta entry **`bpmnProcessId`**
+([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 6). Without that
+meta entry a task definition used by several processes of one workflow module cannot be routed — a guiding error
+explains it; in that case the task definition has to be unique across the module's processes.
+
+## Asynchronous tasks (`@TaskId`)
+
+`ProcessService#completeTask` / `#cancelTask`:
+
+- the awareness probe and the phase-one existence check are `ExecutionMode.PREFLIGHT_CHECK` completions —
+  validate only, exactly what the mode is for;
+- the actual completion runs after your commit, through the outbox, as a SYNC `completeTask` respectively
+  `completeTaskByError` (a task which is already gone is tolerated — the at-least-once residual).
+
+**Limitation:** Process-Engine-API failures are untyped, so a failing probe cannot be told apart from an
+unreachable engine and maps to "unknown"
+([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 10) — relevant for
+multi-BPMS [migration setups](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-migration).
+
+**`@TaskEvent CANCELED` cannot be delivered:** the subscription's termination callback carries only the task ID,
+no aggregate reference.
+
+## User tasks
+
+User tasks with a `zeebe:formDefinition` **EXTERNAL reference** — that reference is the task definition — are
+subscribed via the Task Subscription API with `TaskType.USER`.
+
+- A delivered user task is a `CREATED` notification to an OPTIONAL `@WorkflowTask` method; it never completes the
+  task, and the task's ID arrives via `@TaskId`.
+- `CANCELED` cannot be delivered (same termination-callback gap as above).
+- `completeUserTask` / `cancelUserTask` run through the `UserTaskCompletionApi` with the same
+  `PREFLIGHT_CHECK` (phase one) / `SYNC` (phase two) mapping as service tasks.
+- A failing notification is logged loudly but never breaks the user task itself.

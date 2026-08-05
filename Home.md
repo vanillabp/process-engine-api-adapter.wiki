@@ -56,7 +56,28 @@ Both VanillaBP and the adapter are Quarkus extensions, so both have to be added 
 
 ### Minimal configuration
 
-The adapter provides the VanillaBP adapter *type* `process-engine-api`:
+The adapter provides the VanillaBP adapter *type* `process-engine-api`. If it is the only BPMS of your
+application, name the adapter id after the type — then, by convention over configuration, neither `type` nor
+`prioritized-adapters` has to be configured:
+
+```yaml
+vanillabp:
+  adapters:
+    process-engine-api:
+```
+
+*On Quarkus* the section has to carry at least one property, otherwise the configuration binder does not see the
+adapter id at all (`No adapters configured!`). Keep the type there:
+
+```yaml
+vanillabp:
+  adapters:
+    process-engine-api:
+      type: process-engine-api
+```
+
+Give the adapter instance a **custom id** whenever the id is not the type. Then the type and the priority list are
+required:
 
 ```yaml
 vanillabp:

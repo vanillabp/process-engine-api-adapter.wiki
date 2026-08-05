@@ -14,7 +14,7 @@ vanillabp:
 
 | Key | Default | Description |
 |---|---|---|
-| `type` | — | must be `process-engine-api` |
+| `type` | the adapter id | must be `process-engine-api`; may be omitted if the adapter id already IS `process-engine-api` |
 
 The adapter itself contributes no further configuration keys: *how* to reach a BPMS is the concern of the
 Process-Engine-API implementation you plug in, and it is configured by that implementation's own means.

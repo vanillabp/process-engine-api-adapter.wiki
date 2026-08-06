@@ -23,6 +23,7 @@ only adds what is Process-Engine-API specific.
 1. [Workflow tasks](Workflow-tasks) — task subscriptions, execution modes, retries, user tasks
 1. [Message correlation](Message-correlation) — correlation API and its limitations
 1. [Transactional behavior](Transactional-behavior) — `ExecutionMode` and VanillaBP's two-phase start
+1. [Viewing workflows](Viewing-workflows) — what the API can serve without a repository/history API
 1. [Modelling BPMN](#modelling-bpmn)
 
 ## Getting started

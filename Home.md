@@ -58,28 +58,14 @@ Both VanillaBP and the adapter are Quarkus extensions, so both have to be added 
 ### Minimal configuration
 
 The adapter provides the VanillaBP adapter *type* `process-engine-api`. If it is the only BPMS of your
-application, name the adapter id after the type — then, by convention over configuration, neither `type` nor
-`prioritized-adapters` has to be configured:
+application, **adding the dependency is the configuration** — no `vanillabp.*` property at all: the adapter is
+derived from the classpath (its id is the type `process-engine-api`), your workflow modules are found by their
+descriptors and their BPMN is read from the
+[conventional location](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#where-vanillabp-looks-for-bpmn-files)
+`classpath*:<workflow-module-id>/processes/process-engine-api`.
 
-```yaml
-vanillabp:
-  adapters:
-    process-engine-api:
-```
-
-*On Quarkus* the section has to carry at least one property: the configuration binder derives the configured ids
-from the property names, so a section consisting of the id alone is dropped and the boot fails with
-`No adapters configured!` (plus a note explaining it). Keep the type there:
-
-```yaml
-vanillabp:
-  adapters:
-    process-engine-api:
-      type: process-engine-api
-```
-
-Give the adapter instance a **custom id** whenever the id is not the type. Then the type and the priority list are
-required:
+Give the adapter instance a **custom id** whenever you prefer another name. A custom id can never be derived, so
+it needs its type and the priority list:
 
 ```yaml
 vanillabp:
@@ -89,6 +75,11 @@ vanillabp:
     pea:
       type: process-engine-api
 ```
+
+**Only ONE adapter id of this type is possible.** The Process-Engine-API implementation is provided by your
+application as beans and carries no per-adapter-id connection configuration, so two ids would talk to the very
+same engine — VanillaBP fails the boot with a guiding message. A migration between two engines behind the
+Process-Engine-API is therefore not expressible (see the adapter's `GAPS.md`).
 
 By default it runs against the **in-memory mock engine** shipped with the adapter. Provide your own beans of the
 Process-Engine-API interfaces to run against a real implementation — see [Configuration](Configuration).

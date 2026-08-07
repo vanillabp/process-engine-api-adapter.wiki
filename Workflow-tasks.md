@@ -72,3 +72,12 @@ subscribed via the Task Subscription API with `TaskType.USER`.
 - `completeUserTask` / `cancelUserTask` run through the `UserTaskCompletionApi` with the same
   `PREFLIGHT_CHECK` (phase one) / `SYNC` (phase two) mapping as service tasks.
 - A failing notification is logged loudly but never breaks the user task itself.
+
+## Sharing workflow-aggregate data
+
+The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The default of this adapter is therefore: **everything is shared** — unless you exclude it with `@NoSyncWithBPMS` (see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)).
+
+The shared attributes travel as the payload of the start commands (both the preflight check of phase one and the actual start of phase two). Independent of the annotations, the **workflow aggregate's ID is always part of the payload**, named after the aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow again.
+
+*Known gap (story 28b):* task completions do not carry the aggregate state yet.
+

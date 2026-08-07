@@ -77,7 +77,9 @@ subscribed via the Task Subscription API with `TaskType.USER`.
 
 The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The default of this adapter is therefore: **everything is shared** — unless you exclude it with `@NoSyncWithBPMS` (see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)).
 
-The shared attributes travel as the payload of the start commands (both the preflight check of phase one and the actual start of phase two). Independent of the annotations, the **workflow aggregate's ID is always part of the payload**, named after the aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow again.
+The shared attributes travel as the payload of every command the adapter sends on behalf of a workflow: the start commands (both the preflight check of phase one and the actual start of phase two), **the completion of a task at the end of a `@WorkflowTask` method** (`completeTaskByError` for a `TaskException` included), completing or canceling an asynchronous task, completing a user task and correlating a message. Independent of the annotations, the **workflow aggregate's ID is always part of the payload**, named after the aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow again.
 
-*Known gap (story 28b):* task completions do not carry the aggregate state yet.
+The payload of the completion at the end of a `@WorkflowTask` is what makes a **gateway directly behind that task** work: it evaluates the values the method produced. The aggregate is read AFTER the method's local transaction committed, in an own transaction; if that read fails the task is still completed — with the aggregate-ID variable only, and a warning naming the workflow.
+
+Message correlation follows the payload doctrine: no message CONTENT travels, only the aggregate state.
 

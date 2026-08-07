@@ -74,7 +74,13 @@ vanillabp:
   adapters:
     pea:
       type: process-engine-api
+      name-clash-avoidance: use-prefix # or 'none' - this adapter has no default
 ```
+
+**You have to choose a name-clash-avoidance mode.** The Process-Engine-API offers no isolation of its own (no
+tenants, no scopes), so VanillaBP's default `by-adapter` cannot be served and the boot fails with a message naming
+the alternatives: `use-prefix` (the adapter prefixes the identifiers with the workflow module id) or `none` (your
+identifiers are unique across modules already). See [Configuration](Configuration#keeping-workflow-modules-apart).
 
 **Only ONE adapter id of this type is possible.** The Process-Engine-API implementation is provided by your
 application as beans and carries no per-adapter-id connection configuration, so two ids would talk to the very

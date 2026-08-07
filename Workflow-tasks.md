@@ -44,6 +44,13 @@ The adapter expects the engine to supply the BPMN process ID as the task meta en
 meta entry a task definition used by several processes of one workflow module cannot be routed — a guiding error
 explains it; in that case the task definition has to be unique across the module's processes.
 
+With the [name-clash-avoidance mode](Configuration#keeping-workflow-modules-apart) `use-prefix` the adapter
+subscribes to PREFIXED task definitions (`<workflow module>__<bpmn process>__<task definition>`), which makes them
+unique across modules and processes by construction — the routing above then no longer depends on the
+`bpmnProcessId` meta entry (unless you switch the per-process part off with
+`prefix-task-definitions-per-process: false`). Your BPMN and your `@WorkflowTask` methods keep the plain task definitions; the
+translation happens at the boundary.
+
 ## Asynchronous tasks (`@TaskId`)
 
 `ProcessService#completeTask` / `#cancelTask`:

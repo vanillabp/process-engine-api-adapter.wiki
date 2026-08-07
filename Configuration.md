@@ -43,3 +43,27 @@ default tenant — **module isolation relies on unique BPMN process ids across m
 The adapter has no task-scoped configuration keys, so VanillaBP's
 [four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)
 does not apply here. Timeouts and retry behavior are properties of the underlying engine.
+
+## Keeping workflow modules apart
+
+The Process-Engine-API has **no isolation mechanism of its own** — no tenants, no scopes (see the adapter's
+`GAPS.md`). The consequence for the
+[name-clash-avoidance mode](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#how-name-clashes-are-avoided):
+
+| Mode | Supported? |
+|---|---|
+| `by-adapter` | **no** — and it is the DEFAULT, so this adapter fails the boot with a message naming the workflow module and the two alternatives. You have to choose actively |
+| `use-prefix` | yes — the adapter rewrites the deployed BPMN itself (the API has no BPMN model type, so the raw XML is rewritten by element name, independent of the dialect your engine uses): process ids, call-activity references, message and signal names, escalation and error codes, task definitions and user-task form references |
+| `none` | yes — nothing is scoped; your identifiers have to be unique across all workflow modules |
+
+```yaml
+vanillabp:
+  adapters:
+    pea:
+      type: process-engine-api
+      name-clash-avoidance: use-prefix   # or 'none'
+```
+
+Prefixing is transparent: your BPMN files, business code and configuration keep the plain identifiers — only the
+engine behind the Process-Engine-API sees the prefixed ones, and the adapter translates them back when a task is
+delivered.

@@ -19,11 +19,11 @@ path.
 
 ## Starting a workflow
 
-- **Phase one** maps to `ExecutionMode.PREFLIGHT_CHECK` — validate only, inside your transaction.
-- **Phase two** maps to `ExecutionMode.SYNC` — the instance is created after your commit.
+- **Phase one** maps to `ExecutionMode.PREFLIGHT_CHECK`: validate only, inside your transaction.
+- **Phase two** maps to `ExecutionMode.SYNC`, so the instance is created after your commit.
 
 The aggregate id travels as a **process variable** named after the aggregate's ID property
-(`AggregatePersistenceAware.getAggregateIdName()`); the Process-Engine-API has no business-key slot
+(`AggregatePersistenceAware.getAggregateIdName()`), because the Process-Engine-API has no business-key slot
 ([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 3).
 
 Phase two is **at-least-once**, so duplicate starts are possible until the core-side workflow-instance registry
@@ -32,7 +32,7 @@ lands. Do not build on exactly-once semantics.
 ## Completing tasks and correlating messages
 
 The same two-phase shape applies to task and user-task completions: `PREFLIGHT_CHECK` in phase one, `SYNC` after
-your commit — details on [Workflow tasks](Workflow-tasks). Message correlation **cannot** carry an execution mode
+your commit, see [Workflow tasks](Workflow-tasks) for the details. Message correlation **cannot** carry an execution mode
 (the command classes are `final`), see [Message correlation](Message-correlation).
 
 `@WorkflowTask` handlers commit their local transaction BEFORE the completion command is sent, which is why

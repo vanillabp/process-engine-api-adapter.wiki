@@ -23,10 +23,10 @@ Both command classes are `final`
 ([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 11), with two
 consequences:
 
-1. **The execution mode cannot be transported.** There is no `PREFLIGHT_CHECK` phase one for correlation; the
+1. **The execution mode cannot be transported.** There is no `PREFLIGHT_CHECK` phase one for correlation, so the
    commands travel with the DEFAULT mode.
 1. **Workflow awareness cannot be probed at all.** The adapter answers optimistically, with a one-time guiding
-   WARN — which is **unsafe for multi-BPMS
+   WARN. That is **unsafe for multi-BPMS
    [migration setups](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-migration)**, where a
    wrong "yes" routes the operation to the wrong BPMS. Use this adapter as the only configured BPMS until the gap
    is closed.
@@ -34,5 +34,5 @@ consequences:
 ## Idempotency
 
 The dispatch is at-least-once (phase-two outbox). The Process-Engine-API offers no message-id deduplication, so
-neither variant deduplicates engine-side — model catch events idempotently where a duplicate correlation would
+neither variant deduplicates engine-side. Model catch events idempotently where a duplicate correlation would
 matter.

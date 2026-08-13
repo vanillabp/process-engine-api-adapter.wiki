@@ -1,0 +1,104 @@
+# Deviations
+
+Where this adapter does not deliver what VanillaBP's platform-wide contract promises. The list is longer than for
+a BPMS-specific adapter, which is the point of this adapter: it is built mock-first to find out what the
+Process-Engine-API would have to offer. Every entry has a full explanation in
+[`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), which also names what
+would close it.
+
+None of these gaps is a defect of an engine behind the API. They are properties of the API this adapter speaks.
+
+## Workflow modules cannot be kept apart by the engine
+
+The API has no tenants, no namespaces and no per-deployment scope, so VanillaBP's default name-clash-avoidance
+mode `by-adapter` is rejected while deploying and you have to choose `use-prefix` or `none`, see
+[Configuration](Configuration#keeping-workflow-modules-apart). `use-prefix` works without engine support, at the
+price of the adapter rewriting the raw BPMN XML by element name, which covers the dialects it knows.
+[GAPS 15](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#15-no-isolation-mechanism---workflow-modules-cannot-be-kept-apart-by-the-engine)
+
+## Only one adapter id of this type is possible
+
+The engine is handed to the adapter as application-provided beans without any per-instance connection
+configuration, so two adapter ids of this type would talk to the very same engine and the boot fails with a
+guiding message. A migration between two engines behind the Process-Engine-API is therefore not expressible.
+[GAPS 14](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#14-one-engine-per-application---two-adapter-ids-of-this-type-are-not-expressible)
+
+## Workflow awareness cannot be probed
+
+The correlation commands are `final` and cannot carry a `PREFLIGHT_CHECK`, so the adapter cannot ask whether a
+workflow exists and answers optimistically with a one-time guiding WARN. In a
+[migration setup](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-migration) a wrong "yes"
+routes the operation to the wrong BPMS, so use this adapter as the only configured BPMS until the gap is closed.
+The same `final` classes are the reason message correlation has no phase one at all and travels with the default
+execution mode.
+[GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport)
+
+## An unreachable engine looks like an unknown task
+
+Command failures are untyped, so a failing task or user-task probe cannot be told apart from an engine which is
+down and maps to "unknown". This matters in migration setups only, where the answer decides which BPMS serves the
+operation.
+[GAPS 10](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#10-command-failures-are-untyped---awareness-cannot-distinguish-unknown-from-unavailable)
+
+## The engine never reports a workflow it started itself
+
+Timer, signal and conditional start events cannot be served: nothing in the API says "the engine just started this
+process", so VanillaBP could not build the workflow aggregate everything downstream is addressed by. A process
+carrying such a start event is rejected while deploying, with a message naming the element and the alternatives.
+[GAPS 16](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#16-the-api-never-reports-a-process-the-engine-started-on-its-own)
+
+## The end of a workflow is not reported
+
+`@WorkflowEnded` methods are never called, because the API has no event, callback or subscription saying that an
+instance ended. Deploying WARNs naming the BPMN process; the workflow itself runs normally, which is why this is
+not a deployment failure.
+[GAPS 17](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#17-no-notification-when-a-process-instance-ends)
+
+## A changed aggregate cannot be pushed
+
+`aggregateChanged` throws in both phases, since the API modifies the payload of TASKS only and has no command whose
+subject is a running process instance. Phase one already refuses, so the application sees the failure at its call
+rather than in an outbox dispatch after the commit. Completing a task pushes the shared values, so a task the
+workflow waits at is the way out.
+[GAPS 18](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#18-the-payload-of-a-running-process-instance-cannot-be-updated)
+
+## Processes have no version, only a tag
+
+The API knows no version of a deployed process definition and no deployment order, so a
+[`version`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
+made of numbers, a range or a `>`/`<` boundary matches nothing and is reported once with a guiding message. An
+exact tag (`version = "release-2024"`) works where the engine supplies the task-meta key
+`processDefinitionVersionTag`. Methods without the attribute serve every version, as everywhere else.
+[GAPS 19](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#19-no-version-of-the-deployed-process-definition)
+
+## Cancellations are not delivered
+
+`@TaskEvent CANCELED` never arrives, for service tasks and user tasks alike: the subscription's termination
+callback carries the task ID and no aggregate reference, so the adapter cannot tell which workflow to notify.
+[Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/README.md#behavior-and-limitations)
+
+## A delivered task does not name its BPMN process
+
+The adapter expects the engine to supply the BPMN process ID as the task meta entry `bpmnProcessId`. Without it a
+task definition used by several processes of one workflow module cannot be routed, which a guiding error explains,
+and the task definition then has to be unique across the module's processes. The mode `use-prefix` sidesteps this,
+since it scopes task definitions by their process anyway.
+[GAPS 6](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#6-task-deliveries-do-not-carry-the-bpmn-process-id-routing-gap)
+
+## Messages are not deduplicated by the engine
+
+The API offers no message id, so a redelivered dispatch correlates again where the outbox retries after a crash.
+This concerns correlations carrying a correlation id, which VanillaBP deduplicates engine-side on other BPMS.
+Model catch events idempotently where a duplicate correlation would matter.
+[GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport)
+
+## Workflows have no observable timeline
+
+The API has neither a repository nor a query/history API, so the viewer is answered from what THIS application
+version deployed: `getProcessDefinitions` reports the deployed process versioned by its deployment key,
+`getBpmnXml` the deployed resource byte for byte, and `getWorkflowHistory` the definition plus a `null` element
+history, the SPI's documented "not supported by the underlying BPMS". Three consequences: call activities cannot be
+drilled into, `usedByElements` is never filled, and a workflow running on a definition deployed by a PREVIOUS
+application version is served with the currently deployed model.
+[GAPS 12](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#12-no-repository-api---deployed-processes-cannot-be-read-back)
+and [GAPS 13](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#13-no-queryhistory-api---workflows-have-no-observable-timeline)

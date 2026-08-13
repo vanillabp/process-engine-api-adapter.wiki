@@ -1,5 +1,15 @@
 # Configuration
 
+Two things have to fit for this adapter: its properties and your BPMN model.
+
+1. [The adapter's properties](#the-adapters-properties)
+1. [Which engine does it talk to?](#which-engine-does-it-talk-to)
+1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)
+1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)
+1. [What reaches the engine](#what-reaches-the-engine)
+
+## The adapter's properties
+
 The adapter is configured at VanillaBP's canonical per-adapter location `vanillabp.adapters.<id>.*` (see
 [Configure the adapters](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#configure-the-adapters)):
 
@@ -10,14 +20,22 @@ vanillabp:
   adapters:
     pea:
       type: process-engine-api
+      name-clash-avoidance: use-prefix   # or 'none' - this adapter has no default
 ```
 
 | Key | Default | Description |
 |---|---|---|
 | `type` | the adapter id | must be `process-engine-api`; may be omitted if the adapter id already IS `process-engine-api` |
+| `name-clash-avoidance` | — | `use-prefix` or `none`. VanillaBP's default `by-adapter` cannot be served here, so the mode has to be chosen, see [below](#keeping-workflow-modules-apart) |
 
 The adapter itself contributes no further configuration keys: *how* to reach a BPMS is the concern of the
-Process-Engine-API implementation you plug in, and it is configured by that implementation's own means.
+Process-Engine-API implementation you plug in, and it is configured by that implementation's own means. Timeouts
+and retry behavior are properties of the underlying engine as well, so VanillaBP's
+[four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)
+has nothing to resolve here.
+
+Only ONE adapter id of this type can be configured, see
+[Deviations](Deviations#only-one-adapter-id-of-this-type-is-possible).
 
 ## Which engine does it talk to?
 
@@ -29,41 +47,58 @@ own beans of the Process-Engine-API interfaces to replace it:
 - **Quarkus:** any non-default CDI bean of the respective interface replaces the mock (the mock is a
   `@DefaultBean`).
 
-## Deployment
-
-On startup each workflow module's BPMN resources are parsed (JDK StAX, one entry per
-`<bpmn:process isExecutable="true">`) and deployed via the Process-Engine-API's `DeploymentApi`.
-
-Because the API has no workflow-module / tenant namespace matching VanillaBP's, resources are deployed to the
-default tenant, so **module isolation relies on unique BPMN process ids across modules**
-([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), entry 4).
-
-## Task-scoped configuration
-
-The adapter has no task-scoped configuration keys, so VanillaBP's
-[four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)
-does not apply here. Timeouts and retry behavior are properties of the underlying engine.
+On startup each workflow module's BPMN resources are parsed (one entry per `<bpmn:process isExecutable="true">`)
+and deployed via the Process-Engine-API's `DeploymentApi`.
 
 ## Keeping workflow modules apart
 
-The Process-Engine-API has **no isolation mechanism of its own**: no tenants, no scopes (see the adapter's
-`GAPS.md`). The consequence for the
-[name-clash-avoidance mode](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#how-name-clashes-are-avoided):
+The Process-Engine-API has no isolation mechanism of its own, so of VanillaBP's
+[name-clash-avoidance modes](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#how-name-clashes-are-avoided)
+two remain and one has to be configured:
 
 | Mode | Supported? |
 |---|---|
-| `by-adapter` | **no**, and it is the DEFAULT, so this adapter fails the boot with a message naming the workflow module and the two alternatives. You have to choose actively |
-| `use-prefix` | yes. The adapter rewrites the deployed BPMN itself (the API has no BPMN model type, so the raw XML is rewritten by element name, independent of the dialect your engine uses): process ids, call-activity references, message and signal names, escalation and error codes, task definitions and user-task form references |
+| `by-adapter` | **no**, and it is VanillaBP's default, so this adapter fails the boot naming the workflow module and the two alternatives. You have to choose actively |
+| `use-prefix` | yes. The adapter rewrites the deployed BPMN itself: process ids, call-activity references, message and signal names, escalation and error codes, task definitions and user-task form references |
 | `none` | yes. Nothing is scoped, so your identifiers have to be unique across all workflow modules |
-
-```yaml
-vanillabp:
-  adapters:
-    pea:
-      type: process-engine-api
-      name-clash-avoidance: use-prefix   # or 'none'
-```
 
 Prefixing is transparent: your BPMN files, business code and configuration keep the plain identifiers. Only the
 engine behind the Process-Engine-API sees the prefixed ones, and the adapter translates them back when a task is
-delivered.
+delivered. Prefixed task definitions carry their BPMN process as well
+(`<workflow module>__<bpmn process>__<task definition>`), which is what makes a task deliverable without the
+engine naming its process, see [Deviations](Deviations#a-delivered-task-does-not-name-its-bpmn-process).
+
+## The BPMN model for this adapter
+
+The Process-Engine-API does not define how a BPMN task names its implementation, so this adapter adopts the
+**Camunda 8 convention** ([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md),
+entry 7). Model with the [Camunda Modeler](https://camunda.com/download/modeler/) (Camunda 8 / *Cloud* diagrams);
+which elements are actually executed is defined by the engine behind the API.
+
+| Element | What names the task definition | Notes |
+|---|---|---|
+| service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | defaults to the `@WorkflowTask` method's name |
+| user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a matching method is an optional notification handler |
+| message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed |
+
+Version boundaries of [`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
+work with a version TAG only, see [Deviations](Deviations#processes-have-no-version-only-a-tag). Start events the
+engine fires on its own are rejected while deploying, see
+[Deviations](Deviations#the-engine-never-reports-a-workflow-it-started-itself).
+
+## What reaches the engine
+
+The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The
+default of this adapter is therefore that **everything is shared**, unless you exclude it with `@NoSyncWithBPMS`
+(see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)).
+
+The shared attributes travel as the payload of every command the adapter sends on behalf of a workflow: the start
+commands, **the completion of a task at the end of a `@WorkflowTask` method** (`completeTaskByError` for a
+`TaskException` included), completing or canceling an asynchronous task, completing a user task and correlating a
+message. The payload of the completion at the end of a `@WorkflowTask` is what makes a gateway directly behind that
+task work.
+
+Independent of the annotations the **workflow aggregate's ID is always part of the payload**, named after the
+aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
+again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
+state.

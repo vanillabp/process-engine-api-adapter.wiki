@@ -80,6 +80,20 @@ via the Task Subscription API with `TaskType.USER`.
   `PREFLIGHT_CHECK` (phase one) / `SYNC` (phase two) mapping as service tasks.
 - A failing notification is logged loudly but never breaks the user task itself.
 
+## Versions of a process
+
+The Process-Engine-API knows no version of a deployed process definition: `TaskInformation` carries a free-form
+`meta` map, `DeploymentInformation` reports a deployment key and time, and no API answers which versions of a process
+exist. The adapter therefore reports the version tag from the task's meta map (key `processDefinitionVersionTag`,
+named by the API's `CommonRestrictions`) where the engine behind the API supplies it, and nothing else.
+
+What that means for
+[`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process):
+an exact tag (`version = "release-2024"`) works where the engine supplies it, and anything which has to be placed in
+the deployment order - a version number, a range, `>` or `<` - matches nothing and is reported once with a guiding
+message. Methods without the attribute serve every version, as everywhere else. See `GAPS.md` entry 19 in the
+adapter's repository for what the API would have to offer.
+
 ## Sharing workflow-aggregate data
 
 The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The default of this adapter is therefore **everything is shared**, unless you exclude it with `@NoSyncWithBPMS` (see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)).

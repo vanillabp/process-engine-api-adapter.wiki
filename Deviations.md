@@ -68,7 +68,9 @@ The API knows no version of a deployed process definition and no deployment orde
 [`version`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
 made of numbers, a range or a `>`/`<` boundary matches nothing and is reported once with a guiding message. An
 exact tag (`version = "release-2024"`) works where the engine supplies the task-meta key
-`processDefinitionVersionTag`. Methods without the attribute serve every version, as everywhere else.
+`processDefinitionVersionTag`. Methods without the attribute serve every version, as everywhere else - and where the
+engine supplies no tag either, they are the ONLY methods a delivery reaches: a task whose every method names
+versions fails the delivery with a message saying so, rather than picking one of them.
 [GAPS 19](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#19-no-version-of-the-deployed-process-definition)
 
 ## Cancellations are not delivered

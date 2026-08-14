@@ -86,6 +86,16 @@ work with a version TAG only, see [Deviations](Deviations#processes-have-no-vers
 engine fires on its own are rejected while deploying, see
 [Deviations](Deviations#the-engine-never-reports-a-workflow-it-started-itself).
 
+## A task delivered twice runs your handler once
+
+The Process-Engine-API is a remote BPMS: the adapter reports a task as completed AFTER the local transaction was
+committed, so an engine which never learned that result hands the task out again. VanillaBP identifies such a
+delivery by the **task ID the engine reports** - the same ID on every redelivery of that task, a different one for
+the next task - and answers a repeated delivery with the outcome it recorded when the handler ran, instead of
+invoking the `@WorkflowTask` method a second time. What that covers, and what stays your business, is described
+with the feature itself: [a repeated
+delivery](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
+
 ## What reaches the engine
 
 The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The

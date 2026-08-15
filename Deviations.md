@@ -104,3 +104,12 @@ drilled into, `usedByElements` is never filled, and a workflow running on a defi
 application version is served with the currently deployed model.
 [GAPS 12](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#12-no-repository-api---deployed-processes-cannot-be-read-back)
 and [GAPS 13](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#13-no-queryhistory-api---workflows-have-no-observable-timeline)
+
+## Older versions of a process cannot be checked
+
+VanillaBP looks at the versions a BPMS still holds when an application starts and reports the
+task definitions of older versions no method serves any more. This adapter reports no version
+at all (the Process-Engine-API has no version notion, see `Deviations` above and `GAPS.md`
+no. 19), so the check is switched off here and `outfaded-versions` has nothing to name. A
+dropped task definition shows up the way it did before: when a workflow reaches it.
+[Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md)

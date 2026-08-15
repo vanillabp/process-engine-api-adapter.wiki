@@ -30,7 +30,11 @@ vanillabp:
 
 The adapter itself contributes no further configuration keys: *how* to reach a BPMS is the concern of the
 Process-Engine-API implementation you plug in, and it is configured by that implementation's own means. Timeouts
-and retry behavior are properties of the underlying engine as well, so VanillaBP's
+and retry behavior are properties of the underlying engine as well - including what becomes of a task whose
+transaction failed, for instance because another branch of the workflow changed the workflow aggregate in between
+([two writers on one aggregate](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#two-writers-on-one-aggregate)):
+VanillaBP owns that transaction, logs the guiding message and passes the exception on, and whether the engine
+retries the task or leaves it to somebody is that engine's answer. So VanillaBP's
 [four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)
 has nothing to resolve here.
 

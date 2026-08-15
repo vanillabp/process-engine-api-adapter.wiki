@@ -113,3 +113,14 @@ at all (the Process-Engine-API has no version notion, see `Deviations` above and
 no. 19), so the check is switched off here and `outfaded-versions` has nothing to name. A
 dropped task definition shows up the way it did before: when a workflow reaches it.
 [Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md)
+
+## Concurrent branches of a workflow are not pointed out
+
+A BPMN process holding more than one token has two branches writing the same workflow aggregate, and without a
+version attribute one of the two writes is lost without an error. Other adapters read their model while wiring and
+let VanillaBP warn about it. This adapter never holds a model, so it reports nothing and the hint stays silent
+here. Everything else works: a version conflict in the transaction VanillaBP owns is recognized, named by a
+guiding message and passed on to the engine as a failed task, and the four ways to avoid the collision are the
+same, see
+[Two writers on one aggregate](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#two-writers-on-one-aggregate).
+[GAPS 21](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#21-models-cannot-be-read-so-concurrent-tokens-cannot-be-reported)

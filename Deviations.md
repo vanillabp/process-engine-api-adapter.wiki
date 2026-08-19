@@ -114,6 +114,14 @@ no. 19), so the check is switched off here and `outfaded-versions` has nothing t
 dropped task definition shows up the way it did before: when a workflow reaches it.
 [Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md)
 
+## An overdue open task is only reported
+
+VanillaBP measures how long a task left open by a `@TaskId` handler has been waiting and says so once it passed
+`vanillabp.delivery.max-task-age`, see
+[an open task and how old it is](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#an-open-task-and-how-old-it-is).
+The API hands out a task subscription rather than a lock this adapter renews, so there is nothing to stop and no
+incident to raise instead: the report is all that happens here.
+
 ## Concurrent branches of a workflow are not pointed out
 
 A BPMN process holding more than one token has two branches writing the same workflow aggregate, and without a

@@ -7,6 +7,7 @@ Two things have to fit for this adapter: its properties and your BPMN model.
 1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)
 1. [What reaches the engine](#what-reaches-the-engine)
+1. [What a subscription asks for](#what-a-subscription-asks-for)
 
 ## The adapter's properties
 
@@ -27,16 +28,15 @@ vanillabp:
 |---|---|---|
 | `type` | the adapter id | must be `process-engine-api`; may be omitted if the adapter id already IS `process-engine-api` |
 | `name-clash-avoidance` | — | `use-prefix` or `none`. VanillaBP's default `by-adapter` cannot be served here, so the mode has to be chosen, see [below](#keeping-workflow-modules-apart) |
+| `fetch-variables` | `derived` | which payload variables a task subscription asks the engine for. Resolvable per workflow module, workflow and task, most specific wins. `derived` is the variable holding the workflow aggregate's id plus every variable a `@TaskParam` of the served tasks names; `all` is the complete payload of the process instance. Same key and same two values as on Camunda 8, see [below](#what-a-subscription-asks-for) |
 
-The adapter itself contributes no further configuration keys: *how* to reach a BPMS is the concern of the
-Process-Engine-API implementation you plug in, and it is configured by that implementation's own means. Timeouts
-and retry behavior are properties of the underlying engine as well - including what becomes of a task whose
-transaction failed, for instance because another branch of the workflow changed the workflow aggregate in between
+*How* to reach a BPMS is the concern of the Process-Engine-API implementation you plug in, and it is configured by
+that implementation's own means. Timeouts and retry behavior are properties of the underlying engine as well -
+including what becomes of a task whose transaction failed, for instance because another branch of the workflow
+changed the workflow aggregate in between
 ([two writers on one aggregate](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#two-writers-on-one-aggregate)):
 VanillaBP owns that transaction, logs the guiding message and passes the exception on, and whether the engine
-retries the task or leaves it to somebody is that engine's answer. So VanillaBP's
-[four-level configuration pattern](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)
-has nothing to resolve here.
+retries the task or leaves it to somebody is that engine's answer.
 
 Only ONE adapter id of this type can be configured, see
 [Deviations](Deviations#only-one-adapter-id-of-this-type-is-possible).
@@ -116,3 +116,34 @@ Independent of the annotations the **workflow aggregate's ID is always part of t
 aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
 again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
 state.
+
+## What a subscription asks for
+
+The other direction. A `SubscribeForTaskCmd` names the payload variables the subscriber wants, and naming none
+means the engine hands over everything the process instance holds. That is what this adapter did until VanillaBP
+2.0, and it is the same waste Camunda 8 warns about: your `@WorkflowTask` method is served the workflow aggregate
+out of your own database, so a delivery carrying a copy of that data pays for something nobody reads.
+
+The adapter names the set instead, per subscription:
+
+- the variable holding the workflow aggregate's id, named after your aggregate's id attribute - the delivery finds
+  your aggregate by it;
+- every variable a `@TaskParam` of the methods serving that task asks for. VanillaBP reads those names off your
+  annotations while it wires your application, which is the only place they exist: this adapter never sees a BPMN
+  model of the deployed process. So the set follows your code - adding a parameter to a method is all it takes for
+  its variable to travel with the delivery.
+
+One subscription serves a task definition across the BPMN processes of a workflow module, so its set is the union
+over everything it serves; two processes whose aggregates have differently named id attributes both work. The set
+is sorted, so it stays the same across restarts of one application version.
+
+`fetch-variables: all` brings the old behaviour back, and a `@TaskParam` does not need it: the name it spells out
+is part of the set. What is left for it is a variable reaching a handler under a name no annotation carries. Such
+a read is not silently answered with a null - it fails the delivery with a message naming the variable, the set
+and the property, and the engine behind the API applies its retry semantics.
+
+Where no workflow service serves a BPMN process, the id variable cannot be named, and the subscription asks for
+everything rather than for a set which may be missing what its handler needs.
+
+Every subscription logs what it asks for when it opens. When somebody reports a variable their handler no longer
+sees, that line answers the first question.

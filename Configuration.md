@@ -58,7 +58,7 @@ and deployed via the Process-Engine-API's `DeploymentApi`.
 
 The Process-Engine-API has no isolation mechanism of its own, so of VanillaBP's
 [name-clash-avoidance modes](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#how-name-clashes-are-avoided)
-two remain and one has to be configured:
+two remain and one has to be configured [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#2-the-deployed-bytes-carry-scoped-identifiers-the-model-in-memory-keeps-plain-ones):
 
 | Mode | Supported? |
 |---|---|
@@ -104,7 +104,7 @@ delivery](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflo
 
 The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The
 default of this adapter is therefore that **everything is shared**, unless you exclude it with `@NoSyncWithBPMS`
-(see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)).
+(see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)). [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#1-a-command-carries-the-shared-aggregate-attributes-and-the-aggregate-id-variable-nothing-else)
 
 The shared attributes travel as the payload of every command the adapter sends on behalf of a workflow: the start
 commands, **the completion of a task at the end of a `@WorkflowTask` method** (`completeTaskByError` for a
@@ -122,7 +122,7 @@ state.
 The other direction. A `SubscribeForTaskCmd` names the payload variables the subscriber wants, and naming none
 means the engine hands over everything the process instance holds. That is what this adapter did until VanillaBP
 2.0, and it is the same waste Camunda 8 warns about: your `@WorkflowTask` method is served the workflow aggregate
-out of your own database, so a delivery carrying a copy of that data pays for something nobody reads.
+out of your own database, so a delivery carrying a copy of that data pays for something nobody reads. [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#7-a-subscription-asks-for-exactly-the-variables-the-handlers-declare)
 
 The adapter names the set instead, per subscription:
 

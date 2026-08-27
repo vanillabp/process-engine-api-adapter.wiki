@@ -31,14 +31,14 @@ workflow exists and answers optimistically with a one-time guiding WARN. In a
 routes the operation to the wrong BPMS, so use this adapter as the only configured BPMS until the gap is closed.
 The same `final` classes are the reason message correlation has no phase one at all and travels with the default
 execution mode.
-[GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport)
+[GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport) [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#4-what-has-to-be-asked-before-the-commit-is-a-preflight-the-work-itself-runs-after-it)
 
 ## An unreachable engine looks like an unknown task
 
 Command failures are untyped, so a failing task or user-task probe cannot be told apart from an engine which is
 down and maps to "unknown". This matters in migration setups only, where the answer decides which BPMS serves the
 operation.
-[GAPS 10](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#10-command-failures-are-untyped---awareness-cannot-distinguish-unknown-from-unavailable)
+[GAPS 10](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#10-command-failures-are-untyped---awareness-cannot-distinguish-unknown-from-unavailable) [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#5-a-failure-of-phase-two-is-reported-not-dropped)
 
 ## The engine never reports a workflow it started itself
 

@@ -28,7 +28,9 @@ guiding message. A migration between two engines behind the Process-Engine-API i
 The correlation commands are `final` and cannot carry a `PREFLIGHT_CHECK`, so the adapter cannot ask whether a
 workflow exists and answers optimistically with a one-time guiding WARN. In a
 [migration setup](https://github.com/vanillabp/adapter-platform-integration/wiki/BPMS-migration) a wrong "yes"
-routes the operation to the wrong BPMS, so use this adapter as the only configured BPMS until the gap is closed.
+would route the operation to the wrong BPMS, and VanillaBP does not let it come to that: this adapter reports that
+it cannot locate workflows, so a workflow module which prioritizes it next to another adapter ends the boot with a
+message naming the ways out. Use this adapter as the only configured BPMS until the gap is closed.
 The same `final` classes are the reason message correlation has no phase one at all and travels with the default
 execution mode.
 [GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport) [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#4-what-has-to-be-asked-before-the-commit-is-a-preflight-the-work-itself-runs-after-it)

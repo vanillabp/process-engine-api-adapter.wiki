@@ -16,9 +16,14 @@ migration, Spring Boot / Quarkus setup) is documented in the
 **[VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)**. Read that first. This wiki
 only adds what a user of THIS adapter has to know:
 
-1. [Getting started](#getting-started)
-1. [Configuration](Configuration) — the adapter's keys, how to plug in a real engine and what your BPMN model has to look like
-1. [Deviations](Deviations) — where this adapter does not deliver what VanillaBP promises, which is a longer list than elsewhere
+1. [Getting started](#getting-started)<br>
+   The dependencies per platform, and the smallest configuration which runs.
+1. [Configuration](Configuration)<br>
+   The adapter's keys, how to plug in a real engine and what your BPMN model has to look like.
+1. [Deviations](Deviations)<br>
+   Where this adapter does not deliver what VanillaBP promises, which is a longer list than elsewhere.
+1. [Why an adapter against the Process-Engine-API?](#why-an-adapter-against-the-process-engine-api)<br>
+   What this adapter is for, and why it is built against a fake first.
 
 ## Getting started
 

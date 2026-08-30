@@ -1,5 +1,3 @@
-# Deviations
-
 Where this adapter does not deliver what VanillaBP's platform-wide contract promises. The list is longer than for
 a BPMS-specific adapter, which is the point of this adapter: it is built mock-first to find out what the
 Process-Engine-API would have to offer. Every entry has a full explanation in
@@ -7,6 +5,22 @@ Process-Engine-API would have to offer. Every entry has a full explanation in
 would close it.
 
 None of these gaps is a defect of an engine behind the API. They are properties of the API this adapter speaks.
+
+1. [Workflow modules cannot be kept apart by the engine](#workflow-modules-cannot-be-kept-apart-by-the-engine)
+1. [Only one adapter id of this type is possible](#only-one-adapter-id-of-this-type-is-possible)
+1. [Workflow awareness cannot be probed](#workflow-awareness-cannot-be-probed)
+1. [An unreachable engine looks like an unknown task](#an-unreachable-engine-looks-like-an-unknown-task)
+1. [The engine never reports a workflow it started itself](#the-engine-never-reports-a-workflow-it-started-itself)
+1. [The end of a workflow is not reported](#the-end-of-a-workflow-is-not-reported)
+1. [A changed aggregate cannot be pushed](#a-changed-aggregate-cannot-be-pushed)
+1. [Processes have no version, only a tag](#processes-have-no-version-only-a-tag)
+1. [Cancellations are not delivered](#cancellations-are-not-delivered)
+1. [A delivered task does not name its BPMN process](#a-delivered-task-does-not-name-its-bpmn-process)
+1. [Messages are not deduplicated by the engine](#messages-are-not-deduplicated-by-the-engine)
+1. [Workflows have no observable timeline](#workflows-have-no-observable-timeline)
+1. [Older versions of a process cannot be checked](#older-versions-of-a-process-cannot-be-checked)
+1. [An overdue open task is only reported](#an-overdue-open-task-is-only-reported)
+1. [Concurrent branches of a workflow are not pointed out](#concurrent-branches-of-a-workflow-are-not-pointed-out)
 
 ## Workflow modules cannot be kept apart by the engine
 

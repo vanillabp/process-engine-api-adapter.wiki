@@ -1,13 +1,22 @@
-# Configuration
+Two things have to fit for this adapter: its properties and your BPMN model. Both are short here, because
+this adapter asks the least of a model of all three: an application which is happy with the in-memory fake
+and with prefixed identifiers needs nothing from this page beyond the
+[minimal configuration](Home#minimal-configuration).
 
-Two things have to fit for this adapter: its properties and your BPMN model.
-
-1. [The adapter's properties](#the-adapters-properties)
-1. [Which engine does it talk to?](#which-engine-does-it-talk-to)
-1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)
-1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)
-1. [What reaches the engine](#what-reaches-the-engine)
-1. [What a subscription asks for](#what-a-subscription-asks-for)
+1. [The adapter's properties](#the-adapters-properties)<br>
+   Every key of `vanillabp.adapters.<id>.*`, and what each of them decides.
+1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>
+   What your model has to carry so this adapter wires it, which is close to nothing.
+1. [What reaches the engine](#what-reaches-the-engine)<br>
+   The shared values as a payload, and what the engine does with them.
+1. [Which engine does it talk to?](#which-engine-does-it-talk-to)<br>
+   The in-memory fake by default, and how to put a real engine behind the API.
+1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)<br>
+   Which name-clash-avoidance modes work here, and which one this API cannot express.
+1. [A task delivered twice runs your handler once](#a-task-delivered-twice-runs-your-handler-once)<br>
+   What identifies a delivery here, so a redelivery is answered from the record.
+1. [What a subscription asks for](#what-a-subscription-asks-for)<br>
+   What the adapter subscribes to, and what it polls for.
 
 ## The adapter's properties
 
@@ -41,6 +50,41 @@ retries the task or leaves it to somebody is that engine's answer.
 Only ONE adapter id of this type can be configured, see
 [Deviations](Deviations#only-one-adapter-id-of-this-type-is-possible).
 
+## The BPMN model for this adapter
+
+The Process-Engine-API does not define how a BPMN task names its implementation, so this adapter adopts the
+**Camunda 8 convention** ([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md),
+entry 7). Model with the [Camunda Modeler](https://camunda.com/download/modeler/) (Camunda 8 / *Cloud* diagrams);
+which elements are actually executed is defined by the engine behind the API.
+
+| Element | What names the task definition | Notes |
+|---|---|---|
+| service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | defaults to the `@WorkflowTask` method's name |
+| user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a matching method is an optional notification handler |
+| message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed |
+
+Version boundaries of [`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
+work with a version TAG only, see [Deviations](Deviations#processes-have-no-version-only-a-tag). Start events the
+engine fires on its own are rejected while deploying, see
+[Deviations](Deviations#the-engine-never-reports-a-workflow-it-started-itself).
+
+## What reaches the engine
+
+The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The
+default of this adapter is therefore that **everything is shared**, unless you exclude it with `@NoSyncWithBPMS`
+(see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)). [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#1-a-command-carries-the-shared-aggregate-attributes-and-the-aggregate-id-variable-nothing-else)
+
+The shared attributes travel as the payload of every command the adapter sends on behalf of a workflow: the start
+commands, **the completion of a task at the end of a `@WorkflowTask` method** (`completeTaskByError` for a
+`TaskException` included), completing or canceling an asynchronous task, completing a user task and correlating a
+message. The payload of the completion at the end of a `@WorkflowTask` is what makes a gateway directly behind that
+task work.
+
+Independent of the annotations the **workflow aggregate's ID is always part of the payload**, named after the
+aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
+again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
+state.
+
 ## Which engine does it talk to?
 
 By default the adapter runs against the **in-memory mock engine** `io.vanillabp.pea.mock.InMemoryProcessEngine`
@@ -72,24 +116,6 @@ delivered. Prefixed task definitions carry their BPMN process as well
 (`<workflow module>__<bpmn process>__<task definition>`), which is what makes a task deliverable without the
 engine naming its process, see [Deviations](Deviations#a-delivered-task-does-not-name-its-bpmn-process).
 
-## The BPMN model for this adapter
-
-The Process-Engine-API does not define how a BPMN task names its implementation, so this adapter adopts the
-**Camunda 8 convention** ([`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md),
-entry 7). Model with the [Camunda Modeler](https://camunda.com/download/modeler/) (Camunda 8 / *Cloud* diagrams);
-which elements are actually executed is defined by the engine behind the API.
-
-| Element | What names the task definition | Notes |
-|---|---|---|
-| service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | defaults to the `@WorkflowTask` method's name |
-| user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a matching method is an optional notification handler |
-| message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed |
-
-Version boundaries of [`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
-work with a version TAG only, see [Deviations](Deviations#processes-have-no-version-only-a-tag). Start events the
-engine fires on its own are rejected while deploying, see
-[Deviations](Deviations#the-engine-never-reports-a-workflow-it-started-itself).
-
 ## A task delivered twice runs your handler once
 
 The Process-Engine-API is a remote BPMS: the adapter reports a task as completed AFTER the local transaction was
@@ -99,23 +125,6 @@ the next task - and answers a repeated delivery with the outcome it recorded whe
 invoking the `@WorkflowTask` method a second time. What that covers, and what stays your business, is described
 with the feature itself: [a repeated
 delivery](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
-
-## What reaches the engine
-
-The Process-Engine-API is treated as a **remote** BPMS: the engine can only evaluate what the payload carries. The
-default of this adapter is therefore that **everything is shared**, unless you exclude it with `@NoSyncWithBPMS`
-(see [workflow aggregates](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#fine-grained-control-over-attributes-synchronized-to-the-bpms)). [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#1-a-command-carries-the-shared-aggregate-attributes-and-the-aggregate-id-variable-nothing-else)
-
-The shared attributes travel as the payload of every command the adapter sends on behalf of a workflow: the start
-commands, **the completion of a task at the end of a `@WorkflowTask` method** (`completeTaskByError` for a
-`TaskException` included), completing or canceling an asynchronous task, completing a user task and correlating a
-message. The payload of the completion at the end of a `@WorkflowTask` is what makes a gateway directly behind that
-task work.
-
-Independent of the annotations the **workflow aggregate's ID is always part of the payload**, named after the
-aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
-again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
-state.
 
 ## What a subscription asks for
 

@@ -61,7 +61,11 @@ which elements are actually executed is defined by the engine behind the API.
 |---|---|---|
 | service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | defaults to the `@WorkflowTask` method's name |
 | user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a matching method is an optional notification handler |
-| message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed |
+| message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed (see below) |
+
+Correlating without an id names the aggregate alone, so every occurrence of that message name waiting in the
+workflow is a candidate and the engine behind the API decides which of them receives the message. Where more than
+one can wait at once, pass a correlation id rather than relying on that decision.
 
 Version boundaries of [`@WorkflowTask(version = ...)`](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#versions-of-a-process)
 work with a version TAG only, see [Deviations](Deviations#processes-have-no-version-only-a-tag). Start events the
@@ -125,6 +129,11 @@ the next task - and answers a repeated delivery with the outcome it recorded whe
 invoking the `@WorkflowTask` method a second time. What that covers, and what stays your business, is described
 with the feature itself: [a repeated
 delivery](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
+
+The records live in your application's database, in `VANILLABP_TASK_DELIVERY` next to the workflow aggregates, and
+the engine behind the API can be replaced while your adapter id stays. Task IDs start over then, so a record
+written before the replacement can answer a delivery made after it, and the step which prevents that is the one
+every rebuilt backend needs, written once on the platform wiki (the same link as above).
 
 ## What a subscription asks for
 

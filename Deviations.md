@@ -61,6 +61,9 @@ operation.
 Timer, signal and conditional start events cannot be served: nothing in the API says "the engine just started this
 process", so VanillaBP could not build the workflow aggregate everything downstream is addressed by. A process
 carrying such a start event is rejected while deploying, with a message naming the element and the alternatives.
+A `@WorkflowStartedByBpms` method kept for a BPMN process id the application only declares
+(`secondaryBpmnProcesses`) is not judged either: VanillaBP would compare it against the start events of a version
+the engine still holds, and that model cannot be read here, so the check stays silent for such an id.
 [GAPS 16](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#16-the-api-never-reports-a-process-the-engine-started-on-its-own)
 
 ## The end of a workflow is not reported
@@ -127,7 +130,9 @@ VanillaBP looks at the versions a BPMS still holds when an application starts an
 task definitions of older versions no method serves any more. This adapter reports no version
 at all (the Process-Engine-API has no version notion, see `Deviations` above and `GAPS.md`
 no. 19), so the check is switched off here and `outfaded-versions` has nothing to name. A
-dropped task definition shows up the way it did before: when a workflow reaches it.
+dropped task definition shows up the way it did before: when a workflow reaches it. Everything else VanillaBP asks
+about a held version goes the same way, since no catalog is registered: its start events, the elements which can
+fork one of its workflows, and how many workflows still run on it.
 [Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md)
 
 ## An overdue open task is only reported
@@ -143,7 +148,8 @@ incident to raise instead: the report is all that happens here.
 A BPMN process holding more than one token has two branches writing the same workflow aggregate, and without a
 version attribute one of the two writes is lost without an error. Other adapters read their model while wiring and
 let VanillaBP warn about it. This adapter never holds a model, so it reports nothing and the hint stays silent
-here. Everything else works: a version conflict in the transaction VanillaBP owns is recognized, named by a
+here, for the version being deployed and for every older one the engine still runs workflows on. Everything else
+works: a version conflict in the transaction VanillaBP owns is recognized, named by a
 guiding message and passed on to the engine as a failed task, and the four ways to avoid the collision are the
 same, see
 [Two writers on one aggregate](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#two-writers-on-one-aggregate).

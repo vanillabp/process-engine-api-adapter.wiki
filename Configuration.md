@@ -116,12 +116,14 @@ two remain and one has to be configured [(why)](https://github.com/vanillabp/pro
 
 One thing this adapter refuses: two workflow modules which deploy the same BPMN process id into the engine. There is no
 tenant and no namespace behind this API, so the engine would keep one of the two models and lose the other without a
-word. The adapter therefore hands VanillaBP the workflow module and the BPMN process id of everything it deploys, over
-all modules of the startup, and a collision ends the startup with `Different BPMN processes deployed to adapter '<your
-adapter id>' end up under the SAME identifier!` followed by both sides and the fix. Rename one of the two, or let the
-modules use `use-prefix`, which puts the module id in front of every process id so the ids differ by themselves. The
-refusal cannot be switched off: a start which fails is cheaper than an engine which runs one of the two modules and
-says nothing about the other.
+word. The adapter hands VanillaBP the workflow module and the BPMN process id of everything it is about to deploy, and
+VanillaBP remembers which module took which id, so it sees the clash across modules. The startup ends with `Two BPMN
+processes deployed to adapter '<your adapter id>' reach the BPMS under the SAME identifier!` followed by both sides, the
+mode which produced them and the fix. Rename one of the two process ids, or let the modules use `use-prefix`, which puts
+the module id in front of every process id so the ids differ by themselves. Mind where the startup stops: the second of
+the two modules is the one which fails, so the first one is already in the engine. The refusal cannot be switched off,
+because a start which fails is cheaper than an engine which runs one of the two modules and says nothing about the
+other.
 
 Whichever mode you choose, the adapter reads the message names, signal names, error codes, escalation codes and
 task definitions of a module's BPMN files while it deploys them, and VanillaBP warns where two workflow modules of

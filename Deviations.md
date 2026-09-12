@@ -45,6 +45,12 @@ the mode `none`, where nothing is prefixed, and most of all for a task definitio
 matches a task type for the whole engine, so two modules sharing one task definition means the subscription of one
 module takes the tasks of the other. The check reads the raw BPMN by element name, so it reaches the dialects the
 adapter knows, and a decision id stays out of it because this adapter cannot prefix one either.
+
+The BPMN process ids of what you deploy are checked too, and that check refuses where the others warn: two workflow
+modules whose process ids reach the engine under one id end the startup, see
+[Configuration](Configuration#keeping-workflow-modules-apart). A shared message name leaves both models in the engine,
+while two processes under one id mean the engine kept one model and lost the other, and no warning repairs that
+afterwards.
 [GAPS 24](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#24-the-engine-cannot-be-asked-which-identifiers-it-already-holds)
 
 ## Only one adapter id of this type is possible

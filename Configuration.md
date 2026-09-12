@@ -114,6 +114,14 @@ two remain and one has to be configured [(why)](https://github.com/vanillabp/pro
 | `use-prefix` | yes. The adapter rewrites the deployed BPMN itself: process ids, call-activity references, message and signal names, escalation and error codes, task definitions and user-task form references |
 | `none` | yes. Nothing is scoped, so your identifiers have to be unique across all workflow modules |
 
+Whichever mode you choose, the adapter reads the message names, signal names, error codes, escalation codes and
+task definitions of a module's BPMN files while it deploys them, and VanillaBP warns where two workflow modules of
+your application end up under one of those names. The warning names both modules and what to change; it never
+fails the boot, because two modules may share a name on purpose. Under `use-prefix` there is nothing to find, so
+this is the check which keeps `none` usable. What nobody can tell you here is whether the engine already holds one
+of your identifiers from somewhere else, see
+[Deviations](Deviations#what-the-engine-already-holds-cannot-be-checked).
+
 Prefixing is transparent: your BPMN files, business code and configuration keep the plain identifiers. Only the
 engine behind the Process-Engine-API sees the prefixed ones, and the adapter translates them back when a task is
 delivered. Prefixed task definitions carry their BPMN process as well

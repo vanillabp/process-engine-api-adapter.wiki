@@ -7,6 +7,7 @@ would close it.
 None of these gaps is a defect of an engine behind the API. They are properties of the API this adapter speaks.
 
 1. [Workflow modules cannot be kept apart by the engine](#workflow-modules-cannot-be-kept-apart-by-the-engine)
+1. [What the engine already holds cannot be checked](#what-the-engine-already-holds-cannot-be-checked)
 1. [Only one adapter id of this type is possible](#only-one-adapter-id-of-this-type-is-possible)
 1. [Workflow awareness cannot be probed](#workflow-awareness-cannot-be-probed)
 1. [An unreachable engine looks like an unknown task](#an-unreachable-engine-looks-like-an-unknown-task)
@@ -29,6 +30,22 @@ mode `by-adapter` is rejected while deploying and you have to choose `use-prefix
 [Configuration](Configuration#keeping-workflow-modules-apart). `use-prefix` works without engine support, at the
 price of the adapter rewriting the raw BPMN XML by element name, which covers the dialects it knows.
 [GAPS 15](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#15-no-isolation-mechanism---workflow-modules-cannot-be-kept-apart-by-the-engine)
+
+## What the engine already holds cannot be checked
+
+When an application starts, VanillaBP asks a BPMS which of the identifiers it is about to deploy somebody else
+already holds - a process id of another application, a message name of a module deployed years ago - and warns
+about what it finds. The Process-Engine-API cannot be asked that, for any kind of identifier: there is nothing to
+search and no model to read, so this adapter says nothing rather than half of something.
+
+What you do get is the check which needs no engine. While a workflow module deploys, the adapter reads the message
+names, signal names, error codes, escalation codes and task definitions out of its BPMN files, and VanillaBP warns
+where another workflow module of the same application ends up under one of those names. That matters most under
+the mode `none`, where nothing is prefixed, and most of all for a task definition: a task subscription of this API
+matches a task type for the whole engine, so two modules sharing one task definition means the subscription of one
+module takes the tasks of the other. The check reads the raw BPMN by element name, so it reaches the dialects the
+adapter knows, and a decision id stays out of it because this adapter cannot prefix one either.
+[GAPS 24](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#24-the-engine-cannot-be-asked-which-identifiers-it-already-holds)
 
 ## Only one adapter id of this type is possible
 

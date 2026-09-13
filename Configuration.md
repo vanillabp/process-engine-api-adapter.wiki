@@ -17,6 +17,8 @@ and with prefixed identifiers needs nothing from this page beyond the
    What identifies a delivery here, so a redelivery is answered from the record.
 1. [What a subscription asks for](#what-a-subscription-asks-for)<br>
    What the adapter subscribes to, and what it polls for.
+1. [What the adapter remembers about your models](#what-the-adapter-remembers-about-your-models)<br>
+   The names and the user tasks it read at deployment, and who can ask for them.
 
 ## The adapter's properties
 
@@ -184,3 +186,32 @@ everything rather than for a set which may be missing what its handler needs.
 
 Every subscription logs what it asks for when it opens. When somebody reports a variable their handler no longer
 sees, that line answers the first question.
+
+## What the adapter remembers about your models
+
+The engine behind this API cannot be asked what was deployed to it, not even right after the deployment
+([Deviations](Deviations#workflows-have-no-observable-timeline) and
+[GAPS 12](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#12-no-repository-api---deployed-processes-cannot-be-read-back)).
+So the adapter keeps what VanillaBP's deployment pipeline read at boot, and that record is what serves the viewer
+API and anything else which has to say more about a task than the engine does.
+
+What it can be asked about your models, all out of the bytes it read once:
+
+- a process, by its workflow module and its BPMN process id, with the `name` a modeller wrote on it;
+- a user task, by the **BPMN element id**;
+- a user task, by the **external `zeebe:formDefinition` reference** - the key this adapter subscribes it under.
+
+A form reference is not unique inside a workflow module: two processes may show the same form. That lookup
+therefore answers a collection, and so does the one by element id, because nothing keeps two processes of one
+module from reusing an id either.
+
+You get the plain identifiers you wrote, never the prefixed ones the deployed bytes carry under a name-clash
+avoidance mode, and a module's processes are in the record from the moment the adapter deployed that module -
+which is before any subscription of your application opens.
+
+What a delivered task says about itself is the other half, and the Process-Engine-API leaves that to the engine:
+it defines the keys a subscription may be RESTRICTED by and none of the keys a delivery carries. The adapter
+spells out the set the API's own reference adapter for an embedded Camunda 7 fills - the element id, the process
+instance, the version tag, the task name, the assignee, the candidate users and groups, the due and the follow-up
+date - and reads its own two keys from that same list. A key your engine leaves out is never an error: it is one
+detail less about a task which is worth showing anyway.

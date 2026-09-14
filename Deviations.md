@@ -17,6 +17,7 @@ None of these gaps is a defect of an engine behind the API. They are properties 
 1. [Processes have no version, only a tag](#processes-have-no-version-only-a-tag)
 1. [Cancellations are not delivered](#cancellations-are-not-delivered)
 1. [A delivered task does not name its BPMN process](#a-delivered-task-does-not-name-its-bpmn-process)
+1. [A renamed process is served where the task name says so](#a-renamed-process-is-served-where-the-task-name-says-so)
 1. [Messages are not deduplicated by the engine](#messages-are-not-deduplicated-by-the-engine)
 1. [Workflows have no observable timeline](#workflows-have-no-observable-timeline)
 1. [Older versions of a process cannot be checked](#older-versions-of-a-process-cannot-be-checked)
@@ -128,6 +129,35 @@ task definition used by several processes of one workflow module cannot be route
 and the task definition then has to be unique across the module's processes. The mode `use-prefix` sidesteps this,
 since it scopes task definitions by their process anyway.
 [GAPS 6](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#6-task-deliveries-do-not-carry-the-bpmn-process-id-routing-gap)
+
+## A renamed process is served where the task name says so
+
+Renaming a BPMN process leaves the old id behind in the engine, with workflows still running on it. You declare it
+with `secondaryBpmnProcesses` so your methods keep serving those workflows, see
+[a renamed process](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#renaming-a-bpmn-process).
+Camunda 7 reads the old model out of its engine to find the tasks it will hand out. This adapter has no repository
+to read it from, so it composes the names instead, from the task definitions your `@WorkflowTask` methods serve for
+that id, which is what Camunda 8 does as well.
+
+Under `use-prefix` with task definitions scoped per process, which is the default, that is enough: the tasks of the
+old id carry the old id in their name, the adapter subscribes for those names, and every such delivery reaches the
+methods of the old id. The start says which names it opened. Each name is subscribed twice, as an asynchronous task
+and as a user task, because nothing outside the model says which of the two the task was.
+
+Under `none`, and under `use-prefix` with `prefix-task-definitions-per-process: false`, the old and the new process
+share one task name. The workflows are served, but a delivery is attributed to a deployed process, because telling
+the two apart would need the `bpmnProcessId` task meta entry above and no engine behind this API fills it. The
+start says so for every id it is true of.
+
+One case is not served. A `@WorkflowTask` method wired to a BPMN element id (`@WorkflowTask(id = ...)`) names no
+task definition, so no name can be composed for it, and those workflows stand still at their next task. The start
+warns and names the two ways out: wire the method by task definition, or keep deploying the old model under its old
+id until its workflows have ended.
+
+What such an id does not get is what needs the model: no BPMN diagram and no history for a viewer, which the
+adapter now says instead of answering nothing, and none of the checks VanillaBP runs over a held version. The end
+of such a workflow is not reported either, like everywhere else here.
+[GAPS 23](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#23-the-workflows-of-a-renamed-process-old-id-can-only-be-served-where-the-name-says-so) [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#11-the-subscriptions-of-a-declared-process-id-are-composed-from-what-the-application-serves)
 
 ## Messages are not deduplicated by the engine
 

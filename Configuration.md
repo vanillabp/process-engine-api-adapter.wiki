@@ -8,7 +8,8 @@ and with prefixed identifiers needs nothing from this page beyond the
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>
    What your model has to carry so this adapter wires it, which is close to nothing.
 1. [What reaches the engine](#what-reaches-the-engine)<br>
-   The shared values as a payload, and what the engine does with them.
+   The shared values as a payload, and when it is sent. What an engine behind the API makes of such a value is a
+   page of its own, [What becomes of a shared value](What-becomes-of-a-shared-value).
 1. [Which engine does it talk to?](#which-engine-does-it-talk-to)<br>
    The in-memory fake by default, and how to put a real engine behind the API.
 1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)<br>
@@ -90,6 +91,10 @@ Independent of the annotations the **workflow aggregate's ID is always part of t
 aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
 again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
 state.
+
+The payload is a `Map<String, Object>` and this adapter converts nothing on the way. What the engine behind the API
+then stores, and what that costs a decimal or a large whole number, is
+[What becomes of a shared value](What-becomes-of-a-shared-value).
 
 ## Which engine does it talk to?
 

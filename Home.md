@@ -20,6 +20,8 @@ only adds what a user of THIS adapter has to know:
    The dependencies per platform, and the smallest configuration which runs.
 1. [Configuration](Configuration)<br>
    The adapter's keys, how to plug in a real engine and what your BPMN model has to look like.
+1. [What becomes of a shared value](What-becomes-of-a-shared-value)<br>
+   Why this is the one adapter which cannot tell you what an engine stores, and what to measure instead.
 1. [Deviations](Deviations)<br>
    Where this adapter does not deliver what VanillaBP promises, which is a longer list than elsewhere.
 1. [Why an adapter against the Process-Engine-API?](#why-an-adapter-against-the-process-engine-api)<br>

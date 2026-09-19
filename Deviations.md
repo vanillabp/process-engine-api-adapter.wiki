@@ -120,7 +120,17 @@ versions fails the delivery with a message saying so, rather than picking one of
 
 `@TaskEvent CANCELED` never arrives, for service tasks and user tasks alike: the subscription's termination
 callback carries the task ID and no aggregate reference, so the adapter cannot tell which workflow to notify.
-[Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/README.md#behavior-and-limitations)
+
+VanillaBP has a second way in for a BPMS which reports no cancellation. At every delivery the core asks the
+adapter whether the other tasks it believes are open in that workflow are still there, and reports the ones which
+are gone. That way stays closed here. The Process-Engine-API has no operation which asks about a task, and a
+failed command comes back untyped, so this adapter cannot tell "the engine does not have it" from "the engine did
+not answer" - and a probe which guessed would cancel the open work of every woken workflow whenever the engine
+hiccups. Model the cancellation instead: an event subprocess or a boundary event with a service task behind it
+turns the moment into a delivery, and a delivery is what this API reports reliably.
+[Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/README.md#what-an-application-hears-about-a-canceled-task)
+[GAPS 27](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#27-a-task-cannot-be-asked-about-so-a-cancellation-cannot-be-worked-out)
+[(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#13-no-open-task-probe-is-supplied-because-this-api-cannot-say-gone)
 
 ## A delivered task does not name its BPMN process
 

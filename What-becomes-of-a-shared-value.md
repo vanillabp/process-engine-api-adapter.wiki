@@ -45,6 +45,12 @@ given and hands back the same objects, so a `BigDecimal` of `120.50` is still a 
 task is delivered. That is what makes the mock useful for tests, and it is also why a test against the mock proves
 nothing about the engine you will run on.
 
+### What this adapter tells the startup check
+
+Since VanillaBP 2 the platform looks at the TYPE of every value which travels, while your application starts, and refuses a value whose type may not arrive as what it was unless you declared it. The rule and the property are on [Which types may travel](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-aggregates#which-types-may-travel).
+
+This adapter gives the shortest answer of the three, and it is the honest one. The Process-Engine-API names no engine and no serialization, so a text, a boolean and an enum survive and everything else is answered with "cannot say". That never ends a startup. It does cost you a warning, and the way out of the warning is a test against the engine you really run.
+
 ## What your application can say about it
 
 Nothing through VanillaBP. There is no property here, because there would be nothing for it to decide: this

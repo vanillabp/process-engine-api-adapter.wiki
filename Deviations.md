@@ -12,6 +12,7 @@ None of these gaps is a defect of an engine behind the API. They are properties 
 1. [Workflow awareness cannot be probed](#workflow-awareness-cannot-be-probed)
 1. [An unreachable engine looks like an unknown task](#an-unreachable-engine-looks-like-an-unknown-task)
 1. [The engine never reports a workflow it started itself](#the-engine-never-reports-a-workflow-it-started-itself)
+1. [A timer is whatever the engine behind the API makes of it](#a-timer-is-whatever-the-engine-behind-the-api-makes-of-it)
 1. [The end of a workflow is not reported](#the-end-of-a-workflow-is-not-reported)
 1. [A changed aggregate cannot be pushed](#a-changed-aggregate-cannot-be-pushed)
 1. [Processes have no version, only a tag](#processes-have-no-version-only-a-tag)
@@ -89,6 +90,23 @@ A `@WorkflowStartedByBpms` method kept for a BPMN process id the application onl
 (`secondaryBpmnProcesses`) is not judged either: VanillaBP would compare it against the start events of a version
 the engine still holds, and that model cannot be read here, so the check stays silent for such an id.
 [GAPS 16](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#16-the-api-never-reports-a-process-the-engine-started-on-its-own)
+
+## A timer is whatever the engine behind the API makes of it
+
+This adapter never sees a timer fire. A timer start event is refused while deploying, which is the entry above,
+and every other timer sits in the model the adapter hands the engine. The scoping rewrite this adapter does on
+the raw BPMN touches the process id, a call activity's called element, message names, signal names, error codes,
+escalation codes, the task definition type and the external form reference of a user task. A
+`timerEventDefinition` is not in that list and is handed over exactly as you modelled it.
+
+So the two questions a timer raises are the engine's to answer, and this adapter cannot answer either of them:
+in which time zone a value naming no zone is read, and how long after the due date the workflow actually moves
+on. On Camunda 7 both answers are written down, because the engine runs in the application's own JVM. Here they
+depend on the engine you wired behind the API.
+
+A value carrying its own zone or offset is the one shape which does not depend on the answer, and a point in
+time your application worked out and shared as an `Instant` is another, see
+[which time zone a timer counts in](https://github.com/vanillabp/adapter-platform-integration/wiki/Timers#which-time-zone-a-timer-counts-in).
 
 ## The end of a workflow is not reported
 

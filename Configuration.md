@@ -8,8 +8,9 @@ and with prefixed identifiers needs nothing from this page beyond the
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>
    What your model has to carry so this adapter wires it, which is close to nothing.
 1. [What reaches the engine](#what-reaches-the-engine)<br>
-   The shared values as a payload, and when it is sent. What an engine behind the API makes of such a value is a
-   page of its own, [What becomes of a shared value](What-becomes-of-a-shared-value).
+   The shared values as a payload, when it is sent, and where the name of a workflow is kept. What an engine
+   behind the API makes of such a value is a page of its own,
+   [What becomes of a shared value](What-becomes-of-a-shared-value).
 1. [Which engine does it talk to?](#which-engine-does-it-talk-to)<br>
    The in-memory fake by default, and how to put a real engine behind the API.
 1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)<br>
@@ -91,6 +92,17 @@ Independent of the annotations the **workflow aggregate's ID is always part of t
 aggregate's ID attribute: the API has no business-key slot, so that value is how VanillaBP finds the workflow
 again. Message correlation follows the same rule as everywhere, no message content travels, only the aggregate
 state.
+
+Nobody but your application picks that id. It is the id of the workflow aggregate, your code assigns it, and the
+engine behind the API only keeps it. Looking a workflow up there therefore means looking for that payload entry,
+under the name of your aggregate's ID attribute and with the id your application knows the workflow by. What
+VanillaBP makes of such a name is the platform's business and is written down there:
+[Starting workflows](https://github.com/vanillabp/adapter-platform-integration/wiki/Starting-workflows#how-vanillabp-tells-the-two-apart).
+
+A name VanillaBP did not give cannot reach a start here, because this API reports no start of its own, see
+[The engine never reports a workflow it started itself](Deviations#the-engine-never-reports-a-workflow-it-started-itself).
+A workflow somebody started past VanillaBP shows itself at its first task instead: that delivery fails, naming
+the id it looked for and the aggregate class it found nothing under.
 
 The payload is a `Map<String, Object>` and this adapter converts nothing on the way. What the engine behind the API
 then stores, and what that costs a decimal or a large whole number, is

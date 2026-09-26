@@ -17,6 +17,7 @@ None of these gaps is a defect of an engine behind the API. They are properties 
 1. [A changed aggregate cannot be pushed](#a-changed-aggregate-cannot-be-pushed)
 1. [Processes have no version, only a tag](#processes-have-no-version-only-a-tag)
 1. [Cancellations are not delivered](#cancellations-are-not-delivered)
+1. [An error nobody catches is the engine's answer](#an-error-nobody-catches-is-the-engines-answer)
 1. [A delivered task does not name its BPMN process](#a-delivered-task-does-not-name-its-bpmn-process)
 1. [A renamed process is served where the task name says so](#a-renamed-process-is-served-where-the-task-name-says-so)
 1. [Messages are not deduplicated by the engine](#messages-are-not-deduplicated-by-the-engine)
@@ -149,6 +150,23 @@ turns the moment into a delivery, and a delivery is what this API reports reliab
 [Details](https://github.com/vanillabp/process-engine-api-adapter/blob/main/README.md#what-an-application-hears-about-a-canceled-task)
 [GAPS 27](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#27-a-task-cannot-be-asked-about-so-a-cancellation-cannot-be-worked-out)
 [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#13-no-open-task-probe-is-supplied-because-this-api-cannot-say-gone)
+
+## An error nobody catches is the engine's answer
+
+A `TaskException` from your handler, and a `cancelTask` from your code, both reach the API as a
+complete-by-error command carrying the error code. What the engine then does with a code no boundary event
+catches is left open by BPMN, and this adapter cannot say which answer you get, because the answer belongs to
+the engine you wired behind the API.
+
+What this adapter does is the same either way. It sends the command and reads the result only to find out
+whether the command itself got through; a failure there is logged as a failed completion and retried by the
+outbox. Nothing comes back about the error being caught or not, and nothing of VanillaBP reads your model to
+check that a code can be caught. So your application is not told, here as everywhere else, see
+[where that error goes](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#where-that-error-goes).
+
+The two Camunda adapters answer this question on their own pages, and they answer it differently: Camunda 7
+ends the workflow quietly, Camunda 8 raises an incident. Which of the two the engine behind this API resembles
+is worth finding out before a model relies on it.
 
 ## A delivered task does not name its BPMN process
 

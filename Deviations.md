@@ -18,6 +18,7 @@ None of these gaps is a defect of an engine behind the API. They are properties 
 1. [Processes have no version, only a tag](#processes-have-no-version-only-a-tag)
 1. [Cancellations are not delivered](#cancellations-are-not-delivered)
 1. [An error nobody catches is the engine's answer](#an-error-nobody-catches-is-the-engines-answer)
+1. [A transaction subprocess is handed over unread](#a-transaction-subprocess-is-handed-over-unread)
 1. [A delivered task does not name its BPMN process](#a-delivered-task-does-not-name-its-bpmn-process)
 1. [A renamed process is served where the task name says so](#a-renamed-process-is-served-where-the-task-name-says-so)
 1. [Messages are not deduplicated by the engine](#messages-are-not-deduplicated-by-the-engine)
@@ -167,6 +168,22 @@ check that a code can be caught. So your application is not told, here as everyw
 The two Camunda adapters answer this question on their own pages, and they answer it differently: Camunda 7
 ends the workflow quietly, Camunda 8 raises an incident. Which of the two the engine behind this API resembles
 is worth finding out before a model relies on it.
+
+## A transaction subprocess is handed over unread
+
+BPMN's cancel event may be modelled inside a transaction subprocess and nowhere else. VanillaBP has no notion
+of either, and this adapter reads less of your model than the others do. Its pass over the BPMN reacts to the
+process, the service-like tasks, a called decision, the task definition, a user task and its form reference,
+and it skips every other element by name, `transaction` among them. The scoping rewrite touches the same short
+list plus the message, signal, error and escalation declarations.
+
+So a model carrying a transaction subprocess reaches the engine as you wrote it, and what that engine makes of
+it is its own business. This adapter neither claims the construct nor refuses it, and it cannot say what
+happens.
+
+The word cancel means something else everywhere else in these wikis, `cancelTask` and
+`WorkflowEnd.Kind.CANCELED` above all, see
+[this cancel is not BPMN's cancel event](https://github.com/vanillabp/adapter-platform-integration/wiki/Starting-workflows#this-cancel-is-not-bpmns-cancel-event).
 
 ## A delivered task does not name its BPMN process
 

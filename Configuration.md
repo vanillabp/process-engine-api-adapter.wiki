@@ -15,6 +15,8 @@ and with prefixed identifiers needs nothing from this page beyond the
    The in-memory fake by default, and how to put a real engine behind the API.
 1. [Keeping workflow modules apart](#keeping-workflow-modules-apart)<br>
    Which name-clash-avoidance modes work here, and which one this API cannot express.
+1. [What happens when a task of another application reaches yours](#what-happens-when-a-task-of-another-application-reaches-yours)<br>
+   The refusal, and why a service task and a user task are answered differently.
 1. [A task delivered twice runs your handler once](#a-task-delivered-twice-runs-your-handler-once)<br>
    What identifies a delivery here, so a redelivery is answered from the record.
 1. [What a subscription asks for](#what-a-subscription-asks-for)<br>
@@ -157,6 +159,34 @@ engine behind the Process-Engine-API sees the prefixed ones, and the adapter tra
 delivered. Prefixed task definitions carry their BPMN process as well
 (`<workflow module>__<bpmn process>__<task definition>`), which is what makes a task deliverable without the
 engine naming its process, see [Deviations](Deviations#a-delivered-task-does-not-name-its-bpmn-process).
+
+## What happens when a task of another application reaches yours
+
+A task subscription of the Process-Engine-API matches a task type across the whole engine, and there is no tenant
+behind it. So where two applications deploy a BPMN process of the same name, each of them is served the other's
+tasks, and the mode `use-prefix` is what keeps that from happening.
+
+If it does happen, the application which got the task reads the workflow aggregate id out of the delivery and looks
+it up in its own database. It finds nothing, and VanillaBP refuses the delivery. The message names the workflow
+aggregate, the adapter, the task, the BPMN process and the workflow module, so you can look the workflow up in the
+other application, and then it names both situations which end here, because nothing in the code can tell them
+apart: the workflow belongs to another application, or it belonged to this one and its workflow aggregate was
+deleted while the workflow was still running. The first of the two comes with the property key which ends it,
+spelled for that workflow module and that adapter.
+
+What the adapter does next depends on the kind of task, and the difference is the API's:
+
+| Kind | What happens |
+|---|---|
+| service task | The task is failed with a retry count of zero. Your business code never ran and nothing was completed, so the engine still holds the task. An engine which reads the count stops offering it and raises an incident if it has them; an engine which ignores the count applies its own default, which is what would have happened anyway |
+| user task | Nothing at the engine. `UserTaskCompletionApi` has completion and completion by error and no way to refuse, and both of those would move somebody else's workflow on. The adapter writes one warning naming the workflow and leaves the task untouched |
+
+The refusal is loud on purpose. Handing the task back quietly, so that the delivery costs the owning application
+nothing, means nobody ever learns that two applications share this engine and take each other's work. How often it
+happens is a number rather than a pile of log lines: the counter `vanillabp.task.deliveries.unknown.workflow`,
+tagged with the adapter, the workflow module, the BPMN process and the task definition. Nothing is written into the
+delivery store for it, because that record would sit in the application which wrongly got the task while whoever
+investigates reads the records of the application which owns the workflow.
 
 ## A task delivered twice runs your handler once
 

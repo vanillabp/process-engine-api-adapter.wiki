@@ -68,6 +68,10 @@ mode `by-adapter` is rejected while deploying and you have to choose `use-prefix
 price of the adapter rewriting the raw BPMN XML by element name, which covers the dialects it knows.
 [GAPS 15](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#15-no-isolation-mechanism---workflow-modules-cannot-be-kept-apart-by-the-engine)
 
+What it costs when two applications end up sharing one task type anyway, and why a service task and a user task
+are answered differently there, is [what happens when a task of another application reaches
+yours](Configuration#what-happens-when-a-task-of-another-application-reaches-yours).
+
 ## What the engine already holds cannot be checked
 
 When an application starts, VanillaBP asks a BPMS which of the identifiers it is about to deploy somebody else

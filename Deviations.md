@@ -5,7 +5,10 @@ Process-Engine-API would have to offer. Every entry has a full explanation in
 would close it.
 
 None of these gaps is a defect of an engine behind the API. They are properties of the API this adapter speaks.
+The first entry is not a gap at all. It says which parts of a BPMN file this adapter looks at, and several of
+the entries below rest on it.
 
+1. [What this adapter reads of your model](#what-this-adapter-reads-of-your-model)
 1. [Workflow modules cannot be kept apart by the engine](#workflow-modules-cannot-be-kept-apart-by-the-engine)
 1. [What the engine already holds cannot be checked](#what-the-engine-already-holds-cannot-be-checked)
 1. [Only one adapter id of this type is possible](#only-one-adapter-id-of-this-type-is-possible)
@@ -26,6 +29,36 @@ None of these gaps is a defect of an engine behind the API. They are properties 
 1. [Older versions of a process cannot be checked](#older-versions-of-a-process-cannot-be-checked)
 1. [An overdue open task is only reported](#an-overdue-open-task-is-only-reported)
 1. [Concurrent branches of a workflow are not pointed out](#concurrent-branches-of-a-workflow-are-not-pointed-out)
+
+## What this adapter reads of your model
+
+Every other VanillaBP adapter has a BPMN model type to ask, supplied by its BPMS. The Process-Engine-API has
+none, so this adapter reads the raw XML itself and it reads only what it needs. Everything else in a file goes
+to the engine byte for byte, exactly as you modelled it.
+
+These are the parts it looks at:
+
+- a `process` marked `isExecutable="true"`, for its id and its name;
+- the service-like tasks `serviceTask`, `sendTask`, `businessRuleTask` and `scriptTask`, for their id, the type
+  of their `zeebe:taskDefinition` and a reference to a decision;
+- a `userTask` of the BPMN namespace, for its id, its name and the external reference of its
+  `zeebe:formDefinition`;
+- the start events of a process: one the engine would fire on its own ends the deployment, see [the engine
+  never reports a workflow it started itself](#the-engine-never-reports-a-workflow-it-started-itself);
+- the `message`, `signal`, `error` and `escalation` declarations of the file, whose names the mode `use-prefix`
+  rewrites and which VanillaBP compares against the other workflow modules of the application.
+
+Under `use-prefix` the rewrite works on the same names, plus the process id and the `processId` of a call
+activity's `zeebe:calledElement`.
+
+Everything else is skipped by local name. A compensation, a standard or multi-instance loop, a data object, an
+event subprocess, a gateway, a transaction subprocess: the adapter walks past all of them. They reach the engine
+as you modelled them and run the way that engine runs them.
+
+Which is why this wiki says nothing about them. The two Camunda adapters can list what a construct becomes,
+because each of them talks to one known engine. This adapter talks to whichever engine you wired behind the API,
+and the Process-Engine-API does not name it. A third such list would be guesswork, so there is none. If your
+model leans on one of these constructs, read that engine's own documentation and test against it.
 
 ## Workflow modules cannot be kept apart by the engine
 
@@ -172,10 +205,8 @@ is worth finding out before a model relies on it.
 ## A transaction subprocess is handed over unread
 
 BPMN's cancel event may be modelled inside a transaction subprocess and nowhere else. VanillaBP has no notion
-of either, and this adapter reads less of your model than the others do. Its pass over the BPMN reacts to the
-process, the service-like tasks, a called decision, the task definition, a user task and its form reference,
-and it skips every other element by name, `transaction` among them. The scoping rewrite touches the same short
-list plus the message, signal, error and escalation declarations.
+of either, and `transaction` is one of the elements this adapter skips by name, see [what this adapter reads of
+your model](#what-this-adapter-reads-of-your-model).
 
 So a model carrying a transaction subprocess reaches the engine as you wrote it, and what that engine makes of
 it is its own business. This adapter neither claims the construct nor refuses it, and it cannot say what

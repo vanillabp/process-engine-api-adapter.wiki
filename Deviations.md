@@ -123,8 +123,9 @@ operation.
 ## The engine never reports a workflow it started itself
 
 Timer, signal and conditional start events cannot be served: nothing in the API says "the engine just started this
-process", so VanillaBP could not build the workflow aggregate everything downstream is addressed by. A process
-carrying such a start event is rejected while deploying, with a message naming the element and the alternatives.
+process", so VanillaBP could never ask your `@WorkflowStartedByBpms` method for the workflow aggregate everything
+downstream is addressed by. A process carrying such a start event is rejected while deploying, with a message naming
+the element and the alternatives.
 A `@WorkflowStartedByBpms` method kept for a BPMN process id the application only declares
 (`secondaryBpmnProcesses`) is not judged either: VanillaBP would compare it against the start events of a version
 the engine still holds, and that model cannot be read here, so the check stays silent for such an id.

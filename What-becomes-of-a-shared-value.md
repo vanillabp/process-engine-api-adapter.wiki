@@ -51,6 +51,8 @@ Since VanillaBP 2 the platform looks at the TYPE of every value which travels, w
 
 This adapter gives the shortest answer of the three, and it is the honest one. The Process-Engine-API names no engine and no serialization, so a text, a boolean and an enum survive and everything else is answered with "cannot say". That never ends a startup. It does cost you a warning, and the way out of the warning is a test against the engine you really run.
 
+The same check has a second half, about the expressions in your models, and this is the one adapter which answers it with nothing. The Process-Engine-API hands over no BPMN model and names no expression language, so the adapter can neither tell an expression from a literal nor know which places the engine behind the API evaluates. Camunda 7 marks an expression with `${...}` or `#{...}` and Camunda 8 marks one with a leading `=`, and guessing which of the two your engine means would make a startup message say things which are not true. So nothing is reported, no message appears, and `accept-expressions-in-the-model` works here as everywhere but never has anything to accept. What an engine would have to say about itself for this to change is entry 29 of [GAPS.md](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md).
+
 ## What your application can say about it
 
 Nothing through VanillaBP. There is no property here, because there would be nothing for it to decide: this

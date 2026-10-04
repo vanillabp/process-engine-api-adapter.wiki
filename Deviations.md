@@ -173,10 +173,12 @@ exact tag (`version = "release-2024"`) works where the engine supplies the task-
 `processDefinitionVersionTag`. Methods without the attribute serve every version, as everywhere else - and where the
 engine supplies no tag either, they are the ONLY methods a delivery reaches: a task whose every method names
 versions fails the delivery with a message saying so, rather than picking one of them.
-The answer to a start carries no tag either, so the row VanillaBP writes when a workflow starts has no version. An
-extension which picks what it shows by the version learns it from the first delivery which carries a tag.
+The row VanillaBP writes when a workflow starts carries the tag where the engine puts it into the answer to the
+start, under the same key. The API's reference adapter for an embedded Camunda 7 does not do that today, so there
+the row has no version. An extension which picks what it shows by the version then learns it from the first
+delivery which carries a tag.
 [GAPS 19](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#19-no-version-of-the-deployed-process-definition)
-[GAPS 31](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#31-the-answer-to-a-start-carries-no-version-so-the-start-row-has-none)
+[GAPS 31](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#31-the-answer-to-a-start-names-no-version-so-the-start-row-has-one-only-where-the-engine-adds-it)
 
 ## Cancellations are not delivered
 

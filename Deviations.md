@@ -25,6 +25,7 @@ the entries below rest on it.
 1. [A delivered task does not name its BPMN process](#a-delivered-task-does-not-name-its-bpmn-process)
 1. [A renamed process is served where the task name says so](#a-renamed-process-is-served-where-the-task-name-says-so)
 1. [Messages are not deduplicated by the engine](#messages-are-not-deduplicated-by-the-engine)
+1. [A start by message is not checked against the process](#a-start-by-message-is-not-checked-against-the-process)
 1. [Workflows have no observable timeline](#workflows-have-no-observable-timeline)
 1. [Older versions of a process cannot be checked](#older-versions-of-a-process-cannot-be-checked)
 1. [An overdue open task is only reported](#an-overdue-open-task-is-only-reported)
@@ -172,7 +173,10 @@ exact tag (`version = "release-2024"`) works where the engine supplies the task-
 `processDefinitionVersionTag`. Methods without the attribute serve every version, as everywhere else - and where the
 engine supplies no tag either, they are the ONLY methods a delivery reaches: a task whose every method names
 versions fails the delivery with a message saying so, rather than picking one of them.
+The answer to a start carries no tag either, so the row VanillaBP writes when a workflow starts has no version. An
+extension which picks what it shows by the version learns it from the first delivery which carries a tag.
 [GAPS 19](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#19-no-version-of-the-deployed-process-definition)
+[GAPS 31](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#31-the-answer-to-a-start-carries-no-version-so-the-start-row-has-none)
 
 ## Cancellations are not delivered
 
@@ -264,6 +268,16 @@ The API offers no message id, so a redelivered dispatch correlates again where t
 This concerns correlations carrying a correlation id, which VanillaBP deduplicates engine-side on other BPMS.
 Model catch events idempotently where a duplicate correlation would matter.
 [GAPS 11](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#11-correlatemessagecmdstartprocessbymessagecmd-are-final---no-execution-mode-transport)
+
+## A start by message is not checked against the process
+
+`startWorkflowByMessage` is meant to start the process of the `ProcessService` you call it on. On Camunda 7 and
+Camunda 8, VanillaBP refuses a message which does not start that process, with an `IllegalArgumentException`. This
+adapter cannot read your models, so it cannot tell VanillaBP which messages start a process, and VanillaBP does not
+check here. It says so once per process when the application starts. A message which starts a different process
+starts it, and VanillaBP writes the started workflow down under the process you called. Send each process only its
+own messages.
+[GAPS 30](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md#30-a-start-by-message-is-not-checked-against-the-callers-process)
 
 ## Workflows have no observable timeline
 

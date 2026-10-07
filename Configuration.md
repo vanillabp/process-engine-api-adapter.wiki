@@ -69,6 +69,10 @@ which elements are actually executed is defined by the engine behind the API.
 | user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a user task of a claimed process needs a method or `implemented-externally: true` ([a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)), and one without a form reference can only be marked, since nothing is ever delivered for it |
 | message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed (see below) |
 
+This is about a process one of your `@WorkflowService` classes claims. A process which only sits in your file, and
+which you marked with `vanillabp.workflow-modules.<module>.workflows.<process>.implemented-externally: true`, is
+deployed with the file and gets no subscription and no check ([a process nobody claims](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves)).
+
 Correlating without an id names the aggregate alone, so every occurrence of that message name waiting in the
 workflow is a candidate and the engine behind the API decides which of them receives the message. Where more than
 one can wait at once, pass a correlation id rather than relying on that decision.

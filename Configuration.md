@@ -66,7 +66,7 @@ which elements are actually executed is defined by the engine behind the API.
 | Element | What names the task definition | Notes |
 |---|---|---|
 | service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | defaults to the `@WorkflowTask` method's name |
-| user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a matching method is an optional notification handler |
+| user task | the **EXTERNAL `zeebe:formDefinition` reference** | subscribed with `TaskType.USER`; a user task of a claimed process needs a method or `implemented-externally: true` ([a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)), and one without a form reference can only be marked, since nothing is ever delivered for it |
 | message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed (see below) |
 
 Correlating without an id names the aggregate alone, so every occurrence of that message name waiting in the

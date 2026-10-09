@@ -221,6 +221,9 @@ The adapter names the set instead, per subscription:
   annotations while it wires your application, which is the only place they exist: this adapter never sees a BPMN
   model of the deployed process. So the set follows your code - adding a parameter to a method is all it takes for
   its variable to travel with the delivery.
+- every variable a `@TaskParam` of an extension's method reads for that task, for example a details provider of the
+  Business Cockpit. The engine hands a task to this one subscription, so an extension reads what it delivers. Your
+  extension's methods get their variables whether or not a `@WorkflowTask` method reads the same ones.
 
 One subscription serves a task definition across the BPMN processes of a workflow module, so its set is the union
 over everything it serves; two processes whose aggregates have differently named id attributes both work. The set

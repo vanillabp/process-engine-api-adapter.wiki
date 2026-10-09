@@ -43,7 +43,6 @@ vanillabp:
 |---|---|---|
 | `type` | the adapter id | must be `process-engine-api`; may be omitted if the adapter id already IS `process-engine-api` |
 | `name-clash-avoidance` | — | `use-prefix` or `none`. VanillaBP's default `by-adapter` cannot be served here, so the mode has to be chosen, see [below](#keeping-workflow-modules-apart) |
-| `fetch-variables` | `derived` | which payload variables a task subscription asks the engine for. Resolvable per workflow module, workflow and task, most specific wins. `derived` is the variable holding the workflow aggregate's id plus every variable a `@TaskParam` of the served tasks names; `all` is the complete payload of the process instance. Same key and same two values as on Camunda 8, see [below](#what-a-subscription-asks-for) |
 
 *How* to reach a BPMS is the concern of the Process-Engine-API implementation you plug in, and it is configured by
 that implementation's own means. Timeouts and retry behavior are properties of the underlying engine as well -
@@ -227,13 +226,16 @@ One subscription serves a task definition across the BPMN processes of a workflo
 over everything it serves; two processes whose aggregates have differently named id attributes both work. The set
 is sorted, so it stays the same across restarts of one application version.
 
-`fetch-variables: all` brings the old behaviour back, and a `@TaskParam` does not need it: the name it spells out
-is part of the set. What is left for it is a variable reaching a handler under a name no annotation carries. Such
-a read is not silently answered with a null - it fails the delivery with a message naming the variable, the set
-and the property, and the engine behind the API applies its retry semantics.
+No key asks for more. A `@TaskParam` does not need one: the name it spells out is part of the set. What is left is
+a variable reaching a handler under a name no annotation carries. Such a read is not silently answered with a null.
+It fails the delivery with a message naming the variable and the set, and the engine behind the API applies its
+retry semantics. Read such a value from the workflow aggregate your method already receives.
 
-Where no workflow service serves a BPMN process, the id variable cannot be named, and the subscription asks for
-everything rather than for a set which may be missing what its handler needs.
+Snapshots of version 2.0 had a key `fetch-variables: all` which made a subscription ask for everything. It is gone.
+If your configuration still sets it, at any level, the start ends with a message naming every key which sets it.
+Remove them. [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#7-a-subscription-asks-for-exactly-the-variables-the-handlers-declare)
+
+A BPMN process no workflow service claims gets no subscription at all, so there is no set to name for it.
 
 Every subscription logs what it asks for when it opens. When somebody reports a variable their handler no longer
 sees, that line answers the first question.

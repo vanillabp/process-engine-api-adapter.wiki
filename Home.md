@@ -1,20 +1,21 @@
 ## VanillaBP adapter for the bpm-crafters Process-Engine-API
 
-This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to the BPMS-agnostic
-[bpm-crafters Process-Engine-API](https://github.com/bpm-crafters/process-engine-api), a second vendor-neutral
-API besides VanillaBP, but at a lower level: command/API-oriented rather than aspect-oriented. Building a
-VanillaBP adapter on top of it lets a single adapter target **every BPMS the Process-Engine-API supports**.
+This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to the
+[bpm-crafters Process-Engine-API](https://github.com/bpm-crafters/process-engine-api). The Process-Engine-API
+does not depend on one BPMS. Like VanillaBP, it is an API which no single vendor owns. It works at a lower
+level, though: you send it commands, while VanillaBP describes your process in aspects of your business code.
+An adapter built on top of it can reach **every BPMS the Process-Engine-API supports**.
 
-> **Experimental, mock-first.** The adapter is developed against an in-memory fake of the Process-Engine-API to
-> discover, feature by feature, where either VanillaBP or the Process-Engine-API needs an extension. Those
-> findings are collected in
+> **Experimental, mock-first.** We develop the adapter against an in-memory fake of the Process-Engine-API.
+> Feature by feature, this shows where VanillaBP or the Process-Engine-API needs an extension. We collect
+> these findings in
 > [`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), and the
 > [Deviations](Deviations) page links its entries.
 
-Everything not specific to this adapter (workflow modules, workflow aggregates, the `@WorkflowTask` contract, BPMS
-migration, Spring Boot / Quarkus setup) is documented in the
-**[VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)**. Read that first. This wiki
-only adds what a user of THIS adapter has to know:
+The **[VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)** covers everything which
+is not special to this adapter: workflow modules, workflow aggregates, the `@WorkflowTask` contract, BPMS
+migration and the setup on Spring Boot or Quarkus. Read it first. This wiki only adds what a user of THIS
+adapter has to know:
 
 1. [Getting started](#getting-started)<br>
    The dependencies per platform, and the smallest configuration which runs.
@@ -25,7 +26,7 @@ only adds what a user of THIS adapter has to know:
 1. [Deviations](Deviations)<br>
    Where this adapter does not deliver what VanillaBP promises, which is a longer list than elsewhere.
 1. [Why an adapter against the Process-Engine-API?](#why-an-adapter-against-the-process-engine-api)<br>
-   What this adapter is for, and why it is built against a fake first.
+   What this adapter is for, and why we build it against a fake first.
 
 ## Getting started
 
@@ -41,7 +42,7 @@ only adds what a user of THIS adapter has to know:
 
 ### Quarkus
 
-Both VanillaBP and the adapter are Quarkus extensions, so both have to be added explicitly:
+VanillaBP and the adapter are both Quarkus extensions, so you add both of them yourself:
 
 ```xml
 <dependency>
@@ -58,10 +59,10 @@ Both VanillaBP and the adapter are Quarkus extensions, so both have to be added 
 
 ### Minimal configuration
 
-The adapter provides the VanillaBP adapter *type* `process-engine-api`. Your workflow modules are found by their
-descriptors and their BPMN is read from the
+The adapter brings the VanillaBP adapter *type* `process-engine-api`. VanillaBP finds your workflow modules by
+their descriptors. It reads their BPMN from the
 [conventional location](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-modules#where-vanillabp-looks-for-bpmn-files)
-`classpath*:<workflow-module-id>/processes/process-engine-api`. Two things have to be said explicitly:
+`classpath*:<workflow-module-id>/processes/process-engine-api`. Two things you have to configure yourself:
 
 ```yaml
 vanillabp:
@@ -73,23 +74,26 @@ vanillabp:
       name-clash-avoidance: use-prefix   # or 'none' - this adapter has no default
 ```
 
-**You have to choose a name-clash-avoidance mode**, because the Process-Engine-API offers no isolation of its own
-and VanillaBP's default `by-adapter` cannot be served, see [Deviations](Deviations#workflow-modules-cannot-be-kept-apart-by-the-engine).
-The adapter id may be dropped from the example above when you keep the id `process-engine-api`, which is the type
-and therefore needs neither `type` nor the priority list.
+**You have to choose a name-clash-avoidance mode.** The Process-Engine-API cannot keep workflow modules apart on
+its own, so this adapter cannot serve VanillaBP's default `by-adapter`. See
+[Deviations](Deviations#workflow-modules-cannot-be-kept-apart-by-the-engine).
+You may leave out the adapter id of the example above if you use the id `process-engine-api`. That id is the
+type itself, so it needs neither `type` nor the priority list.
 
-By default it runs against the **in-memory mock engine** shipped with the adapter. Provide your own beans of the
-Process-Engine-API interfaces to run against a real implementation, see [Configuration](Configuration#which-engine-does-it-talk-to).
+By default the adapter runs against the **in-memory mock engine** which comes with it. To run against a real
+implementation, provide your own beans of the Process-Engine-API interfaces. See
+[Configuration](Configuration#which-engine-does-it-talk-to).
 
-The Process-Engine-API is treated as a **remote BPMS**, so the application also needs a phase-two outbox. It works
-out of the box on JPA / JDBC and MongoDB setups, see
+The adapter treats the Process-Engine-API as a **remote BPMS**, so the application also needs a phase-two outbox.
+The outbox holds the calls to the BPMS until your own transaction has committed. It works out of the box with
+JPA, JDBC and MongoDB, see
 [Configure the transaction outbox](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#configure-the-transaction-outbox).
 
 ## Why an adapter against the Process-Engine-API?
 
-Where a feature cannot be expressed through the Process-Engine-API, the gap is documented in
-[`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md) and a BPMS-specific adapter
-can fill it. This adapter uses **only the pure Process-Engine-API artifact** and none of the existing
-Process-Engine-API platform implementations or adapters, whose platform-binding and configuration philosophy
-differs from VanillaBP's. The Process-Engine-API is Kotlin but 100% Java-compatible, and the adapter is pure Java
-(the Kotlin standard library arrives transitively).
+Some features cannot be expressed through the Process-Engine-API. We document each such gap in
+[`GAPS.md`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/GAPS.md), and an adapter for one
+particular BPMS can fill it. This adapter uses **only the plain Process-Engine-API artifact**. It uses none of the
+existing platform implementations or adapters of the Process-Engine-API. They bind to a platform and take their
+configuration in a different way than VanillaBP does. The Process-Engine-API is written in Kotlin but works fully
+with Java. The adapter is pure Java; the Kotlin standard library comes in as a dependency of the Process-Engine-API.

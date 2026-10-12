@@ -247,7 +247,7 @@ retries the way it always does. Read such a value from the workflow aggregate yo
 
 Snapshots of version 2.0 had a key `fetch-variables: all`. It made a subscription ask for everything. The key is
 gone. If your configuration still sets it, at any level, the start ends with a message which names every key that
-sets it. Remove them. [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#7-a-subscription-asks-for-exactly-the-variables-the-handlers-declare)
+sets it. Remove them. [(why)](https://github.com/vanillabp/process-engine-api-adapter/blob/main/DECISIONS.md#19-the-key-fetch-variables-is-gone-and-a-start-which-still-sets-it-ends)
 
 A BPMN process which no workflow service claims gets no subscription at all, so there is no set to name for it.
 

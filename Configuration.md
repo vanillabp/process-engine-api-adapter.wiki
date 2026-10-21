@@ -3,6 +3,10 @@ adapters, this one asks the least of a model. If the in-memory fake and prefixed
 application, you need nothing from this page beyond the
 [minimal configuration](Home#minimal-configuration).
 
+On Spring Boot your IDE knows these keys: the adapter's jar describes each of them, so the IDE offers them in
+`application.yaml` and marks a key it does not know. Under the adapter id `process-engine-api` it also shows a
+description and the default of each key.
+
 1. [The adapter's properties](#the-adapters-properties)<br>
    Every key of `vanillabp.adapters.<id>.*`, and what each of them decides.
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>

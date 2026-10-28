@@ -73,7 +73,7 @@ serializer to configure and no client which it could hand a mapper to.
 
 Where the engine behind the API does need to be told something, tell that engine. You provide its beans yourself
 (see [Which engine does it talk to?](Configuration#which-engine-does-it-talk-to)). So whatever it offers for
-storing values is configured where you build those beans, not under `vanillabp.adapters.<id>.*`.
+storing values is configured where you build those beans, not under `vanillabp.adapters.<adapter-id>.*`.
 
 **Jackson annotations on a shared class never run**, wherever the payload ends up. Take a getter annotated with
 `@JsonProperty("renamedByJackson")`: its value travels under the bean name of the getter. The platform builds the

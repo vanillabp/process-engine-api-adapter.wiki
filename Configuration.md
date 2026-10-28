@@ -12,7 +12,7 @@ wiki says it for
 and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki/Quarkus-integration#what-your-ide-completes).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<id>.*`, and what each of them decides.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, and what each of them decides.
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>
    What your model has to carry so this adapter can wire it. It is close to nothing.
 1. [What reaches the engine](#what-reaches-the-engine)<br>
@@ -34,7 +34,7 @@ and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki
 
 ## The adapter's properties
 
-You configure the adapter where VanillaBP keeps the settings of each adapter, at `vanillabp.adapters.<id>.*` (see
+You configure the adapter where VanillaBP keeps the settings of each adapter, at `vanillabp.adapters.<adapter-id>.*` (see
 [Configure the adapters](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#configure-the-adapters)):
 
 ```yaml
@@ -77,7 +77,7 @@ Which elements are actually executed depends on the engine behind the API.
 | message catch event, message boundary event, receive task | the message name | correlated by the aggregate's ID, or by the correlation id where one is passed (see below) |
 
 This is about a process which one of your `@WorkflowService` classes claims. Some processes only sit in your file,
-and you marked them with `vanillabp.workflow-modules.<module>.workflows.<process>.implemented-externally: true`.
+and you marked them with `vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.implemented-externally: true`.
 Such a process is deployed with the file. It gets no subscription and no check
 ([a process nobody claims](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves)).
 
@@ -174,7 +174,7 @@ your identifiers from somewhere else, see
 You do not notice the prefixes. Your BPMN files, business code and configuration keep the plain identifiers. Only the
 engine behind the Process-Engine-API sees the prefixed ones, and the adapter translates them back when a task is
 delivered. Prefixed task definitions carry their BPMN process as well
-(`<workflow module>__<bpmn process>__<task definition>`). That is how a task can be delivered although the engine
+(`<workflow-module-id>__<bpmn-process-id>__<task-definition>`). That is how a task can be delivered although the engine
 does not name its process, see [Deviations](Deviations#a-delivered-task-does-not-name-its-bpmn-process).
 
 ## What happens when a task of another application reaches yours

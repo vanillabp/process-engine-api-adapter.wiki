@@ -6,6 +6,10 @@ application, you need nothing from this page beyond the
 On Spring Boot your IDE knows these keys: the adapter's jar describes each of them, so the IDE offers them in
 `application.yaml` and marks a key it does not know. Under the adapter id `process-engine-api` it also shows a
 description and the default of each key.
+Which file the IDE completes them in, and what to do where it does not, depends on the plugin. The platform
+wiki says it for
+[Spring Boot](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration#what-your-ide-completes)
+and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki/Quarkus-integration#what-your-ide-completes).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
    Every key of `vanillabp.adapters.<id>.*`, and what each of them decides.

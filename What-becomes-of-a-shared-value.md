@@ -3,8 +3,8 @@ you what. The Process-Engine-API carries a payload, but it says nothing about ho
 payload. So the honest answer is shorter here than elsewhere, and it ends with a test you have to run yourself.
 
 Every adapter wiki answers the four questions below, in the same order. So you can put two BPMS side by side:
-[Camunda 7](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/What-becomes-of-a-shared-value)
-and [Camunda 8](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/wiki/What-becomes-of-a-shared-value).
+[Camunda 7](https://github.com/vanillabp/camunda7-adapter/wiki/What-becomes-of-a-shared-value)
+and [Camunda 8](https://github.com/vanillabp/camunda8-adapter/wiki/What-becomes-of-a-shared-value).
 
 1. [What the platform decided before the BPMS sees anything](#what-the-platform-decided-before-the-bpms-sees-anything)<br>
    Every adapter gets the values already flattened. Which shapes are left after that.

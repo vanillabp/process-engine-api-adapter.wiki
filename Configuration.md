@@ -12,7 +12,8 @@ wiki says it for
 and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki/Quarkus-integration#what-your-ide-completes).
 
 1. [The adapter's properties](#the-adapters-properties)<br>
-   Every key of `vanillabp.adapters.<adapter-id>.*`, and what each of them decides.
+   Every key of `vanillabp.adapters.<adapter-id>.*`, what each of them decides, and what the adapter does with
+   what a new version of the API brings.
 1. [The BPMN model for this adapter](#the-bpmn-model-for-this-adapter)<br>
    What your model has to carry so this adapter can wire it. It is close to nothing.
 1. [What reaches the engine](#what-reaches-the-engine)<br>
@@ -62,6 +63,19 @@ the engine then retries the task or leaves it to somebody is up to that engine.
 
 You can configure only ONE adapter id of this type, see
 [Deviations](Deviations#only-one-adapter-id-of-this-type-is-possible).
+
+### What a new version of the API brings
+
+The Process-Engine-API has no settings of its own. What a new version of it can add is a restriction or a new
+attribute of a command, and the adapter might pass that on. The file
+[`client-configuration-inventory.yml`](https://github.com/vanillabp/process-engine-api-adapter/blob/main/client-configuration-inventory.yml)
+in the repository lists every restriction and every attribute of the commands the adapter sends. For each one it
+says whether the adapter fills it itself, or why it leaves it alone.
+
+When a new version brings an entry which the file does not list, a check opens an issue labelled
+`client-configuration` in the repository. You find these issues in the
+[project of the Process-Engine-API adapter](https://github.com/orgs/vanillabp/projects/5). If you need one of
+them, say so there.
 
 ## The BPMN model for this adapter
 

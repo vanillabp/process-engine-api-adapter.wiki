@@ -1,5 +1,8 @@
 ## VanillaBP adapter for the bpm-crafters Process-Engine-API
 
+This wiki describes the Process-Engine-API adapter of VanillaBP 2.0, the current major version. There
+is no version of this adapter for VanillaBP 1.
+
 This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to the
 [bpm-crafters Process-Engine-API](https://github.com/bpm-crafters/process-engine-api). The Process-Engine-API
 does not depend on one BPMS. Like VanillaBP, it is an API which no single vendor owns. It works at a lower

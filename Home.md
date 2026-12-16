@@ -33,6 +33,10 @@ adapter has to know:
 
 ## Getting started
 
+Import the BOM of your platform (Spring Boot or Quarkus) first and then `io.vanillabp:vanillabp-bom`, as
+[Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first) in the VanillaBP wiki explains.
+The adapter is not part of that BOM, so its dependency below keeps a version of its own.
+
 ### Spring Boot
 
 ```xml

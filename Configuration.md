@@ -148,8 +148,8 @@ which comes with it. The mock is useful for tests and for trying the adapter wit
 it, provide your own beans of the Process-Engine-API interfaces:
 
 - **Spring Boot:** any bean of the interface replaces the mock.
-- **Quarkus:** any CDI bean of the interface which is not a default bean replaces the mock (the mock is a
-  `@DefaultBean`).
+- **Quarkus:** any CDI bean of the interface replaces the mock, unless it is a reserve bean itself (the mock is a
+  `@Reserve` bean of CDI 5).
 
 At startup the adapter parses the BPMN resources of each workflow module, one entry per
 `<bpmn:process isExecutable="true">`. It deploys them through the `DeploymentApi` of the Process-Engine-API.
